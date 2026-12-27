@@ -1,0 +1,20 @@
+{
+  "name": "feeling",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "sh dev.sh",
+    "test": "node --test",
+    "smoke:studio": "go build -o feeling . && node scripts/studio-smoke.mjs",
+    "smoke": "go build -o feeling . && node smoke.mjs",
+    "build": "go build -o feeling .",
+    "test-login": "sh scripts/test-login.sh"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.92.0",
+    "playwright": "^1.66.0"
+  }
+}

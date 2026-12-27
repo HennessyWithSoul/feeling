@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 900" preserveAspectRatio="none">
+ <defs>
+ <g id="spark"><path fill="#ffe5a5" d="M0-16 3-3 12 0 3 3 0 16 -3 3 -12 0 -3-3Z"/></g>
+ <g id="corner" fill="none" stroke="#f9d793">
+  <path stroke-width="2" d="M44 270V120Q120 120 120 44H250M59 147V134Q134 123 134 59H162"/>
+  <path d="M44 107V72Q44 44 72 44H108Q105 103 44 107Z"/>
+  <use xlink:href="#spark" transform="translate(72 72) scale(1.3)"/>
+  <path stroke-width="1.2" opacity=".5" d="M104 104 386 298M154 125L178 142M199 157 227 176"/>
+ </g>
+ <g id="arc">
+  <path stroke="#a8ede5" fill="none" d="M160 355 217 318 265 373 327 364 370 419 302 483 237 468 201 551 123 522M265 373 237 468M217 318 233 247"/>
+  <g fill="#e6fff8"><circle cx="160" cy="355" r="3"/><circle cx="265" cy="373" r="5"/><circle cx="370" cy="419" r="3"/><circle cx="302" cy="483" r="4"/><circle cx="201" cy="551" r="3"/><circle cx="123" cy="522" r="4"/><circle cx="233" cy="247" r="4"/></g>
+  <use xlink:href="#spark" transform="translate(217 318) scale(.68)"/><use xlink:href="#spark" transform="translate(237 468) scale(.92)"/>
+ </g>
+ <pattern id="sky" patternUnits="userSpaceOnUse" width="315" height="207"><g fill="#dadfff"><circle cx="31" cy="112" r="1.7"/><circle cx="57" cy="41" r="1.5"/><circle cx="132" cy="57" r="2"/><circle cx="102" cy="143" r="1.2"/><circle cx="216" cy="160" r="2.5"/><circle cx="298" cy="118" r="1.2"/><circle cx="150" cy="197" r="1.4"/></g><use xlink:href="#spark" transform="translate(175 109) scale(.42)"/><use xlink:href="#spark" transform="translate(272 33) scale(.24)"/></pattern>
+ </defs>
+ <rect width="1200" height="900" fill="url(#sky)" opacity=".56"/>
+ <g opacity=".7"><rect x="22" y="22" width="1156" height="856" rx="41" stroke="#e3c78c" stroke-width="2" fill="none"/>
+ <path d="M120 44H1080M120 856H1080M44 120V780M1156 120V780" fill="none" stroke="#f4d494"/>
+ <use xlink:href="#corner"/><use xlink:href="#corner" transform="translate(1200) scale(-1 1)"/><use xlink:href="#corner" transform="translate(0 900) scale(1 -1)"/><use xlink:href="#corner" transform="translate(1200 900) scale(-1)"/></g>
+ <g opacity=".36"><use xlink:href="#arc"/><use xlink:href="#arc" transform="rotate(180 600 450)"/></g>
+ <g fill="none" stroke="#f4d597" transform="translate(600 450)" opacity=".36">
+ <circle r="252" stroke-width="1.8"/><circle r="246" stroke-width=".8"/><circle r="234" stroke-width="9" stroke-dasharray="1 11.25"/><circle r="222"/>
+ <path d="M0-288 10-252 0-222 -10-252ZM0 288 10 252 0 222 -10 252ZM-288 0 -252 10 -222 0 -252-10ZM288 0 252 10 222 0 252-10Z" fill="#ffdf91"/>
+ </g>
+ <g transform="translate(988 803) rotate(9)" opacity=".72">
+ <path fill="#bddef2" d="M-48-8 -48-67 -19-37 18-37 46-67 48-7Q47 38 0 38T-48-8Z"/>
+ <path fill="#eef6ff" d="M-48-8 -48-67 -19-37 18-37 46-67 48-7Q32 24 0 24T-48-8Z"/>
+ <path fill="#504e72" d="M-23-13H-17V7H-23ZM15-13H21V7H15Z"/><path fill="#fb786f" d="M-12 11H12Q0 28-12 11Z"/>
+ <use xlink:href="#spark" transform="translate(-82 -20) scale(.84)"/><use xlink:href="#spark" transform="translate(74 -51) scale(1.2)"/>
+ </g>
+</svg>

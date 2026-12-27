@@ -1,0 +1,20 @@
+[Unit]
+Description=feeling game server
+After=network.target postgresql.service feeling-ai.service
+Wants=feeling-ai.service
+
+[Service]
+User=feeling
+WorkingDirectory=/opt/feeling
+EnvironmentFile=/etc/feeling.env
+ExecStart=/opt/feeling/feeling
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+StateDirectory=feeling
+
+[Install]
+WantedBy=multi-user.target

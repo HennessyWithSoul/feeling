@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260">
+<defs>
+<path id="star" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16" stroke="#26253a" stroke-width="2.5" fill="#fff4a2"/>
+<g id="card" stroke="#272339" stroke-width="3.5" stroke-linejoin="round">
+<rect y="5" width="122" height="166" rx="13" fill="#272339"/>
+<rect width="122" height="166" rx="13" fill="#fffbef"/>
+<rect x="8" y="8" width="106" height="150" rx="8" fill="#8771ce"/>
+<ellipse cx="61" cy="83" rx="42" ry="63" fill="#a896ea" stroke-width="2"/>
+<path d="M65 43C20 50 24 124 74 119Q93 116 99 96C59 106 49 69 65 43Z" fill="#ffe795"/>
+<path d="M40 82q6 8 12-1m-5 13q5 3 9 0" fill="none" stroke-linecap="round" stroke-width="2.5"/>
+<use href="#star" x="80" y="68"/>
+</g>
+</defs>
+<ellipse cx="173" cy="227" rx="109" ry="9" fill="#a59add"/>
+<use href="#card" transform="translate(46 90) rotate(-20)"/>
+<use href="#card" transform="translate(161 36) rotate(15)"/>
+<use href="#star" x="57" y="46"/><use href="#star" x="277" y="147"/><use href="#star" x="264" y="199"/><use href="#star" x="34" y="175"/>
+<g fill="#322e51"><circle cx="89" cy="31" r="4"/><circle cx="180" cy="17" r="3"/><circle cx="287" cy="48" r="5"/><circle cx="52" cy="206" r="4"/></g>
+</svg>

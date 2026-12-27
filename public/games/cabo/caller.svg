@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 78">
+  <defs>
+    <linearGradient id="fur" x2=".4" y2="1">
+      <stop stop-color="#fff"/><stop offset=".72" stop-color="#fffefa"/><stop offset="1" stop-color="#cce3fa"/>
+    </linearGradient>
+  </defs>
+  <path d="M48 63Q70 71 71 47" fill="none" stroke="#eff9ff" stroke-width="9" stroke-linecap="round"/>
+  <path d="M21 68Q17 55 27 39H49Q61 53 55 68Q39 75 21 68" fill="url(#fur)"/>
+  <g transform="rotate(-10 37 26)">
+    <path d="M10 28 12 3 28 16H46L61 3 64 30Q64 51 37 51T10 28" fill="url(#fur)"/>
+    <path d="M15 10 23 17 15 21M58 10 51 17 59 21" fill="#ffc1bd"/>
+    <path d="M27 25v8m20-8v8" stroke="#233354" stroke-width="4" stroke-linecap="round"/>
+    <path d="M30 36H44Q37 48 30 36" fill="#ff6466"/>
+    <path d="M18 34h4m30 0h4" stroke="#ffb6af" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M22 47Q37 55 53 44L51 52 56 59 44 55Q33 60 23 53Z" fill="#00b7bf"/>
+  <path d="M39 49 41 54 46 56 41 58 39 63 37 58 32 56 37 54Z" fill="#ffe373"/>
+  <g fill="#fff" stroke="#deedf7"><ellipse cx="28" cy="68" rx="8" ry="5"/><ellipse cx="47" cy="68" rx="8" ry="5"/></g>
+</svg>

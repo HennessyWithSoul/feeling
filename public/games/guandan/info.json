@@ -1,0 +1,13 @@
+{
+  "background": "/games/guandan/lobby.jpg",
+  "intro": "两副牌，四个人。和对家打好配合，抢先出完手牌。",
+  "category": "策略卡牌",
+  "practice": true,
+  "name": "掼蛋",
+  "min": 4,
+  "max": 4,
+  "tag": "组队竞技",
+  "description": "两副牌，四人对家，默契争上游。",
+  "time": "15–30 分钟",
+  "cover": "red"
+}

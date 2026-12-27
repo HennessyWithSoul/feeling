@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260">
+<defs>
+<g id="card" stroke="#22261f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<rect width="117" height="161" rx="13" y="6" fill="#22261f"/>
+<rect width="117" height="161" rx="13" fill="#fffbeb"/>
+<path d="M11 28l7-18 7 18m-11-6h8" fill="none" stroke="currentColor"/>
+<path d="M106 133l-7 18-7-18m11 6h-8" fill="none" stroke="currentColor"/>
+</g>
+<g id="eye" fill="#fffbed" stroke="#24231f" stroke-width="2"><ellipse rx="9" ry="15"/><ellipse cx="3" cy="3" rx="4" ry="9" fill="#24231f"/></g>
+<path id="star" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16" stroke="#262620" stroke-width="2" fill="#fff598"/>
+</defs>
+<ellipse cx="179" cy="226" rx="113" ry="10" fill="#da6844" opacity=".35"/>
+<use href="#star" x="49" y="67"/><use href="#star" x="287" y="181"/>
+<path d="M128 43l-9-17m23 13 1-23m12 24 9-16M32 139l-14-5m14 17-20 3" stroke="#28271f" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(40 85) rotate(-17)">
+<use href="#card" color="#23251e"/>
+<path d="M58 36C48 51 17 69 17 89C17 112 45 119 55 101L47 124H70L62 101C75 119 100 109 100 89C100 70 72 52 58 36" fill="#212925"/>
+<use href="#eye" x="57" y="73"/><use href="#eye" x="76" y="73"/>
+<path d="M58 93q11 10 22-1" stroke="#fff" stroke-width="3" fill="none"/>
+</g>
+<g transform="translate(180 34) rotate(14)">
+<use href="#card" color="#e94c34"/>
+<path d="M58 129C46 110 13 95 13 68C13 41 43 33 58 55C75 33 104 43 104 68C104 93 72 112 58 129" fill="#fa5039" stroke="#24241f" stroke-width="3"/>
+<use href="#eye" transform="translate(41 72) scale(-1 1)"/><path d="M72 66l-14 8 15 3M43 95Q56 105 68 89" fill="none" stroke="#24241f" stroke-width="4" stroke-linecap="round"/>
+</g>
+<use href="#star" x="167" y="194"/>
+</svg>

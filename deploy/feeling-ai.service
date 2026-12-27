@@ -1,0 +1,18 @@
+[Unit]
+Description=feeling Cabo champion v7
+After=network.target
+
+[Service]
+User=feeling
+WorkingDirectory=/opt/feeling
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/feeling/.venv/bin/python ai/worker.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

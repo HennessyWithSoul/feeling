@@ -1,0 +1,309 @@
+/* Keep the portal palette separate from the game tables. */
+body:is(.auth,.home,.hall) {
+  min-width:840px;
+  --ink: #192f2d;
+  --green: #1e443d;
+  --line: #dcd8c9;
+  background: #f6f4ec;
+  color: var(--ink);
+}
+:is(.auth,.home,.hall) header {
+  display: block;
+  background: #fffef9;
+  border-bottom: 1px solid #233e361c;
+  color: var(--ink);
+}
+:is(.home,.hall) footer {display:none}
+.portal-wrap,.portal-nav {
+  width:min(86%,1180px);
+  margin:auto;
+}
+.portal-nav {height:72px;gap:12px}
+.portal-nav .brand-link {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:0;
+  margin-right:38px;
+}
+.portal-nav .wordmark {font-size:37px}
+.seal {
+  display:inline-block;
+  color:#fff4e2;
+  background:#a43b2e;
+  padding:3px 2px;
+  font: bold 11px/1.05 "Songti SC",serif;
+  writing-mode:vertical-rl;
+  border-radius:3px;
+  transform:rotate(5deg);
+}
+.portal-nav .current,.portal-nav .plain:not(.brand-link):hover {background:#e7efe8;border-radius:24px;color:var(--green)}
+.portal-nav [data-a=account] {padding-right:0;max-width:300px}
+.portal-nav .portrait {--size:34px}
+.portal-nav .green {height:39px;border-radius:7px}
+.home main {display:block;min-height:0}
+.home .launch {
+  position:relative;
+  inset:auto;
+  transform:none;
+  background:linear-gradient(90deg,#f8f4e9 0%,#f8f4e9e0 18%,#f8f4e900 55%),
+    url(/ink.svg) center 28%/cover no-repeat;
+  border-bottom:1px solid var(--line);
+  overflow:hidden;
+}
+.showcase {
+  position:relative;
+  height:clamp(340px,30vw,465px);
+  display:flex;
+  align-items:center;
+}
+.eyebrow {
+  display:inline-block;
+  color:#933929;
+  font-weight:700;
+  font-size:14px;
+  letter-spacing:.11em;
+}
+.eyebrow::before {
+  content:"";
+  display:inline-block;
+  background:currentColor;
+  width:7px;height:7px;
+  transform:rotate(45deg);
+  margin:0 10px 2px 2px;
+}
+.feature-copy {padding-bottom:16px}
+.feature-copy h1,.auth .hero h1,.library h2 {
+  font-family:"Songti SC","STSong",serif;
+  font-weight:900;
+}
+.feature-copy h1 {font-size:clamp(56px,5vw,80px);line-height:1.22;margin:8px 0}
+.feature-copy p,.auth .hero p {font-size:17px;color:#40514b;margin:0 0 16px}
+.game-meta {display:flex;align-items:center;gap:6px;font-size:14px;color:#52665d}
+.game-meta .icon {width:16px;height:16px}
+.game-meta .icon:not(:first-child) {margin-left:10px}
+.enter {margin-top:26px;gap:24px;border-radius:7px;box-shadow:0 5px 14px #17362e20}
+.slides {position:absolute;bottom:5%;display:flex;gap:5px}
+.dot {background:transparent;width:auto;padding:0 3px;border:none;height:20px}
+.dot::after {content:"";background:#23393450;width:8px;height:7px;border-radius:6px}
+.dot[aria-pressed=true]::after {background:#a73828;width:26px}
+.fan {position:relative;display:block;width:100%;height:100%;pointer-events:none}
+.showcase .fan {position:absolute;right:3%;height:62%;width:42%;top:18%}
+.fan > * {
+  display:block;position:absolute;left:50%;height:100%;aspect-ratio: .72;
+  border-radius:7% / 5%; transform-origin:center 110%;
+  border:1px solid #eedfb6;
+  box-shadow:0 3px 0 #bdb094,0 13px 26px #101a2045;
+  transform:translateX(-50%) rotate(-25deg) translateX(-25%);
+}
+.fan > :nth-child(2) {transform:translateX(-50%) rotate(-4deg) translateY(-7%)}
+.fan > :nth-child(3) {transform:translateX(-50%) rotate(19deg) translateX(23%)}
+.fan i {
+  background:linear-gradient(120deg,#fff,#fdf5e4);
+  display:grid;place-items:center;
+  font:normal min(9vw,125px)/1 Georgia;
+  color:#183632;
+}
+.fan i:last-child {color:#b3302c}
+.fan i b {position:absolute;font-size:.25em;top:6%;left:8%}
+.fan i b:last-child {inset:auto 8% 6% auto;transform:rotate(180deg)}
+.library {padding:32px 0 58px}
+.library .bar {padding-bottom:16px;border-bottom:1px solid var(--line);position:relative}
+.library .bar::after {content:"";position:absolute;bottom:-1px;width:64px;height:3px;background:#a53a29}
+.library h2 {font-size:32px}
+.categories {display:flex;gap:10px}
+.categories button {height:37px;padding:0 18px;border-radius:24px;background:#fffef9;border:1px solid var(--line);color:#495e56;font-size:14px}
+.categories button[aria-pressed=true] {background:var(--green);color:#fff;border-color:var(--green)}
+.shelf {display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:22px}
+.game-link {
+  padding:0;height:190px;display:grid;
+  grid-template-columns:39% 1fr;gap:0;
+  text-align:left;overflow:hidden;
+  background:#fffefb;border-radius:14px;
+  box-shadow:0 4px 10px #35331c08;
+}
+.game-link:hover:not(:disabled) {transform:translateY(-3px);box-shadow:0 10px 21px #27332b16;filter:none}
+.cover {height:100%;display:grid;place-items:center;overflow:hidden}
+.cover.blue {background:linear-gradient(145deg,#24445f66,#09193099),url(/moonlake.svg) center/cover}
+.cover.red {background:linear-gradient(135deg,#bd5c32aa,#4d0b25aa),url(/dusk.svg) center/cover}
+.cover .fan {height:min(9vw,133px)}
+.home .launch:has(.cabo-art) {
+  background:linear-gradient(110deg,#e7fbe6,#a6f7ed 44%,#09bff2);
+}
+.launch:has(.cabo-art)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:url(/games/cabo/hero.jpg) center / 100% 100% no-repeat;
+}
+@media (min-width:1600px) {
+  .launch:has(.cabo-art)::before {
+    max-width:1600px;
+    margin:auto;
+    mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent);
+  }
+}
+.cover .cabo-art {
+  width:100%;height:100%;
+  background:url(/games/cabo/hero.jpg) 83% center / cover no-repeat;
+}
+.cover .fan i {font-size:min(4.5vw,64px)}
+.summary {display:block;padding:0 clamp(16px,2vw,32px)}
+.summary strong {font-size:24px}
+.summary strong + span {margin-left:12px;color:#9a482f;font-size:12px;background:#f9eee1;padding:4px 7px;border-radius:4px}
+.summary .game-meta {margin-top:12px;font-size:13px;font-weight:400;gap:4px}
+.summary .go {display:flex;align-items:center;gap:12px;color:var(--green);margin-top:24px}
+.empty-category {grid-column:1/-1;text-align:center;padding:22px;background:#fffcf5;border-radius:12px;border:1px solid var(--line)}
+.empty-category p {color:#606e66;margin:6px 0 14px}
+.empty-category .icon {height:30px;width:30px}
+/* Individual game lobbies */
+.hall main {
+  width:100%;max-width:none;margin:0;padding:0;
+  background:none;border:0;box-shadow:none;
+}
+.game-scene {
+  background:linear-gradient(90deg,#071526ed,#071526b8 34%,transparent 76%),
+    var(--game-scene, url(/ink.svg)) right center/cover;
+  color:#fff;
+}
+.scene-content {
+  min-height:clamp(370px,32vw,520px);
+  padding:24px 0 74px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:24px;
+}
+.scene-nav,.scene-actions,.occupancy {display:flex;align-items:center;gap:14px}
+.scene-nav .plain {padding:0;height:24px}
+.scene-tag {color:#d9edff;font-size:15px;letter-spacing:2px;font-weight:600}
+.scene-copy h1 {font:900 clamp(52px,4.7vw,74px)/1.25 "Songti SC",serif;margin:8px 0}
+.scene-copy p {margin:0 0 18px;font-size:17px}
+.scene-copy .game-meta {color:#fff;font-size:15px}
+.scene-actions button {
+  height:53px;min-width:185px;padding:0 26px;gap:10px;
+  border-radius:9px;font-size:17px;
+}
+.scene-actions .create-table {
+  background:linear-gradient(#ffe2a0,#f5bc60);color:#352313;
+  border:1px solid #ffe9b6;box-shadow:0 5px 18px #16120f36;
+}
+.scene-actions .practice-table {
+  background:#09182c60;border:1px solid #fffbddba;
+}
+.scene-actions .outline {background:none;border:0;color:inherit;min-width:auto;font-size:15px}
+.scene-actions button:not(.create-table):hover {background:#ffffff24}
+/* Keep the illustrated page clear of the overlapping room list. */
+.game-scene[data-game="cabo"] {
+  color:var(--ink);
+  background:linear-gradient(90deg,#f6fffac9,#f6fffa75 32%,transparent 60%),
+    #ccf9ec var(--game-scene) center top / 100% 100% no-repeat;
+}
+.game-scene[data-game="cabo"] + .room-directory {margin-top:20px}
+.game-scene[data-game="cabo"] .scene-content {padding-bottom:38px;min-height:clamp(340px,30vw,480px)}
+dialog:has(form[data-op="create"])::backdrop {backdrop-filter:blur(5px)}
+.game-scene[data-game="cabo"] .practice-table {
+  background:#fffef9e8;color:var(--green);border:1px solid #24554455;
+}
+.game-scene[data-game="cabo"] .scene-tag {color:#923929}
+.game-scene[data-game="cabo"] .game-meta {color:#25483f}
+.game-scene[data-game="cabo"] .create-table {
+  color:white;background:var(--green);border-color:var(--green);
+}
+.game-scene[data-game="cabo"] .scene-actions .outline {
+  background:#fffef9cc;color:var(--green);
+}
+dialog:has(form[data-op="create"] option[value="cabo"]:checked) {
+  width:480px;background:#fffef9;
+}
+dialog:has(form[data-op="create"] option[value="cabo"]:checked) > .bar {
+  margin:-24px -24px 24px;padding:0 24px;height:160px;
+  background:linear-gradient(90deg,#fffffff0,transparent 58%),url(/games/cabo/hero.jpg) center / cover;
+}
+dialog:has(form[data-op="create"] option[value="cabo"]:checked) > .bar .plain {
+  align-self:flex-start;margin:12px -12px 0 0;background:#fffef9dc;
+  width:34px;height:34px;border-radius:50%;padding:0;
+}
+.room-directory {
+  position:relative;margin-top:-38px;margin-bottom:48px;padding:25px 32px 30px;
+  background:#fffef9;border:1px solid var(--line);border-radius:17px;
+  box-shadow:0 9px 36px #2b322211;
+}
+.room-directory h2 {font-size:24px;display:flex;align-items:center;gap:10px}
+#room-count {font:600 14px/25px system-ui;color:#48665c;background:#e9efe9;border-radius:20px;min-width:28px;text-align:center}
+.room-directory .table {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  gap:16px;background:none;border:none;border-top:1px solid #e8e6db;border-radius:0;
+  margin-top:18px;padding-top:20px;
+}
+.empty-rooms {grid-column:1/-1;text-align:center;padding:16px 0 25px;color:#65716b}
+.empty-rooms .icon {width:35px;height:35px;color:#829d90;stroke-width:1.35}
+.empty-rooms h3 {font-size:18px;color:#344f48;margin-top:6px}
+.empty-rooms p {margin:6px 0 0;font-size:14px}
+.room-entry {display:flex;flex-direction:column;gap:12px;padding:19px;border:1px solid var(--line);background:white;border-radius:13px}
+.room-entry h3 {font-size:20px;overflow-wrap:anywhere}
+.room-entry .owner,.room-entry small {color:#66736d}
+.room-entry .bar:last-child {margin-top:auto}
+.room-entry button {height:41px;padding-inline:17px}
+.occupancy {gap:6px;font-size:14px}
+.room.depth #board:has(.seats) {
+  background:linear-gradient(#08142633,#08142666),var(--game-scene, url(/moonlake.svg)) center/cover;
+}
+body.auth {
+  background:
+    linear-gradient(100deg, #f8f4e9e0 0%, #f8f4e9ea 21%, #f8f4e900 48%),
+    #f6f2e7 url(/ink.svg) center/cover no-repeat;
+}
+.auth main {width:min(85%,1110px);min-height:calc(100vh - 73px);padding-block:24px}
+.auth .hero {text-align:left;padding-bottom:68px}
+.auth .hero h1 {font-size:clamp(56px,5vw,80px);line-height:1.28;margin:16px 0}
+.auth .hero p {font-weight:500;font-size:16px;max-width:370px}
+.auth .login {background:#fffdf7f7;border:1px solid #d2c9b5;box-shadow:0 18px 60px #172c2b2b;border-radius:16px;padding:34px 38px 22px}
+.auth .login h2 {letter-spacing:1px}
+.auth .login h2::after {color:#fff4da}
+.auth .login form {margin:20px 0 12px;gap:16px}
+.auth .login label div,.auth .login form button {border-radius:8px}
+.auth .login form button {box-shadow:0 4px 12px #1025211a;letter-spacing:3px;background:var(--green)}
+.auth .login .plain {padding:0 9px}
+dialog:has(.account-form),dialog:has(.player-card) {
+  border-radius:16px;background:#fffdf7;color:#203f38;
+  --green:#1e443d;--line:#d7dacf;
+  max-height:94vh;
+}
+dialog:has(.account-form) {width:540px;padding:24px 30px}
+.account-form {gap:12px}
+.account-form .portrait-line {
+  padding:17px 20px;background:linear-gradient(90deg,#f1eee1f5,#f7f3e483),url(/ink.svg) center/cover;
+  border-radius:10px;
+}
+.account-form .portrait-line h3 {font-size:21px}
+.account-form .portrait-line strong {font-size:13px;font-weight:500}
+.account-form .portrait-line small {color:#41544c}
+.account-form label {font-weight:600}
+.avatar-picker .presets button {display:grid;padding:3px}
+.avatar-picker .presets button:hover {background:#b6daca}
+.avatar-picker .presets [aria-pressed="true"] {outline:3px solid #14684d;background:#fff}
+.account-form input {font-weight:400}
+.player-card {padding:24px 0 6px}
+.player-card .signature {padding:14px;background:#f1f2e9;border-radius:10px}
+@media (max-width:1150px) {
+  .portal-wrap,.portal-nav {width:92%}
+  .summary .game-meta .icon:not(:first-child) {margin-left:3px}
+  .auth main {width:90%}
+}
+
+.edit-avatar {
+  display:grid;justify-items:center;gap:6px;background:none;border:0;
+  padding:0;height:auto;color:#145746;font-size:14px;flex:none;
+}
+.edit-avatar:hover .portrait {outline:3px solid #42836d}
+dialog.avatar-picker {
+  width:444px;max-width:95vw;max-height:96vh;
+  padding:18px 24px;background:#fffdf7;border-radius:18px;
+  box-shadow:0 16px 56px #061e2644;
+}
+.avatar-picker::backdrop {background:#09272173;backdrop-filter:blur(3px)}
+.avatar-picker .bar {margin:0 0 10px}
+.avatar-picker .presets {max-height:none;gap:6px}
+.avatar-picker .presets .portrait {--size:clamp(35px,calc(11vh - 23px),60px)}

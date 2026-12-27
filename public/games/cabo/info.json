@@ -1,0 +1,15 @@
+{
+  "hero": "/games/cabo/hero.jpg",
+  "background": "/games/cabo/lobby.jpg",
+  "intro": "记住暗牌，巧用窥视和交换，在对手之前喊出卡波。",
+  "category": "策略卡牌",
+  "name": "卡波",
+  "min": 2,
+  "max": 8,
+  "practiceSize": 3,
+  "practice": true,
+  "tag": "记忆策略",
+  "description": "2–8 人 · 记住牌位，争取最低分。",
+  "time": "15–30 分钟",
+  "cover": "blue"
+}
