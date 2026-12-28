@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -63,6 +64,7 @@ func (s *app) editProfile(me string, a request) error {
 			"UPDATE friends SET a=$1 WHERE a=$2",
 			"UPDATE friends SET b=$1 WHERE b=$2",
 			"UPDATE wardrobes SET name=$1 WHERE name=$2",
+			"UPDATE cabo_stats SET name=$1 WHERE name=$2",
 			"UPDATE ratings SET name=$1 WHERE name=$2",
 			"UPDATE profiles SET name=$1 WHERE name=$2",
 		} {
@@ -125,4 +127,29 @@ func (s *app) visibleProfiles(names []string) (map[string]profile, error) {
 		result[name] = p
 	}
 	return result, nil
+}
+
+func (s *app) findPlayer(me, name string) (any, error) {
+	if me == "" {
+		return nil, issue("请先登录")
+	}
+	name = strings.TrimSpace(name)
+	if name == me {
+		return nil, issue("这是你自己")
+	}
+	if name == "" || utf8.RuneCountInString(name) > 16 {
+		return nil, issue("请输入完整用户名")
+	}
+	var avatar string
+	err := s.db.QueryRow("SELECT COALESCE(p.avatar,'') FROM users u LEFT JOIN profiles p ON u.name=p.name WHERE u.name=$1", name).Scan(&avatar)
+	if err == sql.ErrNoRows {
+		return nil, issue("未找到该玩家")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !validAvatar(avatar) {
+		avatar = "1"
+	}
+	return map[string]string{"name": name, "avatar": avatar}, nil
 }

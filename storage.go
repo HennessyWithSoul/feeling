@@ -8,6 +8,7 @@ import (
 	_ "github.com/lib/pq"
 	_ "modernc.org/sqlite"
 	"strings"
+	"time"
 )
 
 func openDB(driver, dsn string) (*sql.DB, error) {
@@ -27,6 +28,7 @@ func openDB(driver, dsn string) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	for _, q := range []string{
 		"CREATE TABLE IF NOT EXISTS wardrobes(name TEXT PRIMARY KEY,data TEXT NOT NULL)",
+		"CREATE TABLE IF NOT EXISTS cabo_stats(name TEXT PRIMARY KEY,carry INTEGER,samples INTEGER,solo INTEGER,draws INTEGER,share INTEGER,last_played BIGINT)",
 		"CREATE TABLE IF NOT EXISTS ratings(name TEXT,game TEXT,score INTEGER,played INTEGER,wins INTEGER,PRIMARY KEY(name,game))",
 		"CREATE TABLE IF NOT EXISTS receipts(matchid TEXT,roundno INTEGER,PRIMARY KEY(matchid,roundno))",
 		"CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash TEXT)",
@@ -76,8 +78,17 @@ func (s *app) room(id int) (r Room, e error) {
 }
 func (s *app) save(r Room) error {
 	r.fillSeats()
+	s.syncLobby(&r, time.Now())
+	if r.Match != nil || (s.games[r.Game] != nil && len(r.Players) >= s.games[r.Game].num("max")) {
+		r.Invites = nil
+	}
+	for name, inv := range r.Invites {
+		if r.seat(name) >= 0 || r.seat(inv.From) < 0 || inv.Until <= time.Now().UnixMilli() {
+			delete(r.Invites, name)
+		}
+	}
 	st := r.stage()
-	if r.MatchID == "" || (!st.Done && st.Phase != "result") {
+	if r.MatchID == "" || !st.Done {
 		return updateRoom(s.db, r)
 	}
 	tx, e := s.db.Begin()
@@ -133,7 +144,7 @@ func migrate(src, dst *sql.DB) error {
 		return e
 	}
 	defer tx.Rollback()
-	for _, table := range []string{"users", "friends", "rooms", "sessions", "profiles", "accounts", "wardrobes", "ratings", "receipts"} {
+	for _, table := range []string{"users", "friends", "rooms", "sessions", "profiles", "accounts", "wardrobes", "ratings", "receipts", "cabo_stats"} {
 		var count int
 		if e = tx.QueryRow("SELECT count(*) FROM " + table).Scan(&count); e != nil {
 			return e
@@ -156,7 +167,7 @@ func migrate(src, dst *sql.DB) error {
 	if count > 0 {
 		tables = append(tables, "accounts account,username")
 	}
-	for _, spec := range []string{"wardrobes name,data", "ratings name,game,score,played,wins", "receipts matchid,roundno"} {
+	for _, spec := range []string{"wardrobes name,data", "ratings name,game,score,played,wins", "receipts matchid,roundno", "cabo_stats name,carry,samples,solo,draws,share,last_played"} {
 		name, _, _ := strings.Cut(spec, " ")
 		if e = src.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=$1", name).Scan(&count); e != nil {
 			return e

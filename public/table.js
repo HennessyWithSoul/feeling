@@ -2,12 +2,20 @@
 export function table(capacity, seats, renderSeat, center, kind, viewer = 0) {
   const sides = [[], [], [], []];
   const edge = (n) => Math.floor((4 * n) / capacity);
-  // In Cabo the viewer occupies the second clockwise slot (bottom left).
-  // Rotate every slot together, including vacancies, keeping physical IDs intact.
   const fixed = kind === "cabo-table";
-  const offset = fixed ? viewer - 1 : 0;
-  for (let n = 0; n < capacity; n++)
-    sides[edge(n)].push((n + offset + capacity) % capacity);
+  if (fixed) {
+    // Preserve clockwise order and real seat IDs. Empty chairs never skew the camera.
+    const layout = {
+      2: [1,0,1,0], 3: [1,1,0,1], 4: [1,1,1,1],
+      5: [2,1,1,1], 6: [2,1,2,1], 7: [1,2,2,2], 8: [2,2,2,2],
+    }[seats.length];
+    const ordered = [...seats].sort((a,b) =>
+      (a-viewer+capacity)%capacity - (b-viewer+capacity)%capacity);
+    if (layout[0] === 2) ordered.unshift(ordered.pop());
+    layout.forEach((size,k) => sides[k].push(...ordered.splice(0,size)));
+  } else {
+    for (let n=0; n<capacity; n++) sides[edge(n)].push(n);
+  }
   sides[0].reverse();
   sides[1].reverse();
   return `<section class="game-table ${kind}">

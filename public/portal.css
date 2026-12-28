@@ -285,6 +285,9 @@ dialog:has(.account-form) {width:540px;padding:24px 30px}
 .avatar-picker .presets button:hover {background:#b6daca}
 .avatar-picker .presets [aria-pressed="true"] {outline:3px solid #14684d;background:#fff}
 .account-form input {font-weight:400}
+dialog:has(.player-card) {width:min(360px,92vw)}
+dialog:has(.player-card) > .bar {position:absolute;right:12px;top:12px}
+dialog:has(.player-card) > .bar h3 {display:none}
 .player-card {padding:24px 0 6px}
 .player-card .signature {padding:14px;background:#f1f2e9;border-radius:10px}
 @media (max-width:1150px) {

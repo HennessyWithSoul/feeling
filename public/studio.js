@@ -194,19 +194,29 @@ export function studio(dialog, data, modal, api, shop = false, draft) {
   update();
   return cleanup;
 }
+async function standings(id) {
+  const response = await fetch("/api?ladder=" + encodeURIComponent(id));
+  if (!response.ok) throw new Error("无法读取竞技力");
+  return response.json();
+}
+
 export async function ladder(id, data, modal, esc) {
   const g = data.catalog.find((g) => g.id === id);
   modal(g.name + " · 竞技排行榜", '<section class="ranking">正在读取排名…</section>');
   const host = document.querySelector(".ranking");
   try {
-    const list = await (await fetch("/api?ladder=" + encodeURIComponent(id))).json();
+    const list = await standings(id);
+    const top = list.filter(p => p.rank <= 20);
     const mine = list.find((p) => p.name === data.me);
-    const line = (p) =>
-      `<div class="standing ${p === mine ? "mine" : ""}"><strong>${p.rank}</strong><span>${esc(p.name)}</span><span>${p.wins} / ${p.played}</span><b>${p.score}</b></div>`;
-    host.innerHTML = `<div class="rank-summary"><strong>${mine ? "第 " + mine.rank + " 名 · " + mine.score + " 分" : "暂未上榜"}</strong><span>${list.length} 人参赛</span></div>
-    <div class="standing"><span>名次</span><span>玩家</span><span>胜场 / 总场</span><span>竞技分</span></div>
-    <div class="rank-list">${list.map(line).join("") || "<p>完成首场多人对局，争取榜首！</p>"}</div>
-    <small>至少两名真人开局，整场结束后计分。新手赢多加，输少加。基础分越高，胜场加分越少，负场开始扣分。<br>${list.length < 20 ? "不足 20 人，当前显示基础分。" : ""}满 20 人后以排名前 5% 的门槛为 10000 分，同分并列。每局结算奖励 20 金币，人机练习只发金币。</small>`;
+    const line = p => `<div class="standing ${p === mine ? "mine" : ""}">
+      <strong>${p.rank}</strong><span>${esc(p.name)}</span><span>${p.played}</span><span>${p.wins}</span><b>${p.score}</b></div>`;
+    const summary = data.me ? `<div class="rank-summary"><strong>我的战绩</strong>
+      <span>名次 <b>${top.includes(mine) ? "第 " + mine.rank + " 名" : "未上榜"}</b></span>
+      <span>场次 <b>${mine?.played ?? 0}</b></span>
+      <span>胜场 <b>${mine?.wins ?? 0}</b></span>
+      <span>竞技力 <b>${mine?.score ?? 0}</b></span></div>` : "";
+    host.innerHTML = `${summary}<div class="standing"><span>名次</span><span>玩家</span><span>场次</span><span>胜场</span><span>竞技力</span></div>
+      <div class="rank-list">${top.map(line).join("")}</div>`;
   } catch {
     host.textContent = "暂时无法读取排行榜，请稍后再试。";
   }

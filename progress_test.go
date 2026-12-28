@@ -99,25 +99,26 @@ func TestEconomy(t *testing.T) {
 	r.Match = json.RawMessage(`{"round":1,"phase":"result","result":{"winners":[0]}}`)
 	must(s.save(r))
 	must(s.save(r))
-	balance(70)
+	balance(50)
 	if list, _ := s.ladder("cabo"); len(list) != 0 {
 		t.Fatal("ranked unfinished match")
 	}
-	r.Match = json.RawMessage(`{"round":2,"phase":"result","done":true,"result":{"winners":[0]}}`)
+	r.Match = json.RawMessage(`{"round":2,"phase":"result","done":true,"scores":[35,105],"result":{"winners":[0]}}`)
 	must(s.save(r))
 	must(s.save(r))
-	balance(90)
+	balance(70)
 	must(s.editProfile("小白", request{Name: "新名字", Avatar: "2"}))
 	list, e := s.ladder("cabo")
 	must(e)
-	if len(list) != 2 || list[0].Name != "新名字" || list[0].Score != 260 || list[1].Score != 25 || list[1].Wins != 0 {
+	if len(list) != 2 || list[0].Name != "新名字" || list[0].Score != 150 || list[1].Score != 10 || list[1].Wins != 0 {
 		t.Fatalf("ratings %+v", list)
 	}
 	w, e := loadWardrobe(db, "新名字")
 	must(e)
-	if w.Look.Hat != 2 || w.Coins != 90 {
+	if w.Look.Hat != 2 || w.Coins != 70 {
 		t.Fatal("rename lost items")
 	}
+	checkCaboPracticeAndDraw(t, s)
 }
 func TestPercentile(t *testing.T) {
 	for _, count := range []int{19, 20, 40, 100} {

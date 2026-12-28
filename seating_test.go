@@ -96,13 +96,26 @@ func TestSeatingAndClock(t *testing.T) {
 	}
 }
 
-func TestGuandanReturn(t *testing.T) {
+func TestMatchReturn(t *testing.T) {
+	for _, game := range []string{"guandan", "cabo"} {
+		t.Run(game, func(t *testing.T) { testMatchReturn(t, game) })
+	}
+}
+
+func testMatchReturn(t *testing.T, game string) {
 	db, err := openDB("sqlite", ":memory:")
 	must(err)
 	defer db.Close()
 	games, _ := loadGames()
 	s := &app{db: db, games: games}
-	r := Room{Game: "guandan", Players: []any{"甲", "乙", float64(1), float64(2)}, Ready: []string{"甲", "乙"}}
+	r := Room{Game: game, Players: []any{"甲", "乙", float64(1), float64(2)}, Ready: []string{"甲", "乙"}}
+	if game == "cabo" {
+		r.Seats = []int{0, 1, 2, 3}
+		r.advance(json.RawMessage(`{"phase":"result","done":false}`))
+		if r.ReturnAt != 0 || r.Deadline == 0 {
+			t.Fatal("intermediate round started return clock")
+		}
+	}
 	before := time.Now()
 	r.advance(json.RawMessage(`{"done":true,"order":[0,2],"winners":[0,2],"level":3}`))
 	if r.ReturnAt < before.Add(30*time.Second).UnixMilli() || r.ReturnAt > time.Now().Add(30*time.Second).UnixMilli() || r.Deadline != 0 || len(r.Ready) != 0 {

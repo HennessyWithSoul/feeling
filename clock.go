@@ -10,7 +10,7 @@ const resultDuration = 30 * time.Second
 // A zero player marks a seat vacated during settlement. Keep game indices
 // stable until everyone has finished viewing the same result.
 func (r *Room) returnToRoom(now time.Time) bool {
-	if r.Game != "guandan" || !r.stage().Done || now.UnixMilli() < r.ReturnAt {
+	if !r.stage().Done || now.UnixMilli() < r.ReturnAt {
 		return false
 	}
 	for i := len(r.Players) - 1; i >= 0; i-- {
@@ -32,8 +32,8 @@ func (r *Room) advance(next json.RawMessage) {
 	r.Match = next
 	r.Ready = nil
 	after := r.stage()
-	if r.Game == "guandan" && after.Done {
-		if after.NextRound != nil {
+	if after.Done {
+		if r.Game == "guandan" && after.NextRound != nil {
 			r.Series = after.NextRound
 		}
 		if r.ReturnAt == 0 {
@@ -46,6 +46,7 @@ func (r *Room) advance(next json.RawMessage) {
 		r.MatchID = ""
 		r.Ranked = false
 		r.RatingDelta = nil
+		r.RatingAfter = nil
 	}
 	if next == nil || after.Done {
 		r.Deadline = 0

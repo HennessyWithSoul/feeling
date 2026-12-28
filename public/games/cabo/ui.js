@@ -7,7 +7,7 @@ function stack(card, count, label) {
   return `<div class="stack" style="--thickness:${thickness}px"><div class="pile-cards${count > 1 ? " layered" : ""}">${tile(card, "disabled", "stack")}</div><small>${label} · ${count}</small></div>`;
 }
 
-export function render(el, v, names, i, send, seatLink, seats) {
+export function render(el, v, names, i, send, seatLink, seats, context = {}) {
   const { phase, turn, caller, result, ready, round, done } = v;
   const mine = turn === i,
     waiting = ready.includes(i),
@@ -19,7 +19,7 @@ export function render(el, v, names, i, send, seatLink, seats) {
   const ability = n <= 8 ? "PEEK" : n <= 10 ? "SPY" : "SWAP";
   const action = (type, text) => `<button data-op="${type}">${text}</button>`;
   const label = (j) =>
-    seats[j] + 1 + " · " + names[j] + (j === i ? "（我）" : "");
+    j + 1 + " · " + names[j] + (j === i ? "（我）" : "");
   const readyButton = waiting
     ? "等待其他玩家确认（" + ready.length + "/" + names.length + "）"
     : action("ready", result ? "准备下一局" : "记好了");
@@ -31,7 +31,7 @@ export function render(el, v, names, i, send, seatLink, seats) {
     : "";
   const callerBadge = '<span class="caller-cat"><img src="/games/cabo/caller.svg" alt="已喊卡波"><span class="call-bubble">CABO!</span></span>';
   const panel = (j) =>
-    `<div data-player="${j}" class="cbseat ${turn === j && phase !== "opening" ? "moving" : ""}"><div>${seatLink(j, label(j))} <b>${v.scores[j]} 分${v.skip?.[j] ? " · 待跳过" : ""}</b>${j === caller ? callerBadge : ""}</div><div class="cbhand">${v.hands[j].map((c, k) => tile(c, `data-seat="${j}" data-slot="${k}" aria-label="${label(j)} 的 ${k + 1} 号牌 ${face(c)}"`)).join("")}</div></div>`;
+    `<div data-player="${j}" class="cbseat ${turn === j && !result && phase !== "opening" ? "moving" : ""} ${j === caller ? "called" : ""}"><div>${seatLink(j, label(j))} <b>${v.scores[j]} 分${v.skip?.[j] ? " · 待跳过" : ""}</b>${j === caller ? callerBadge : ""}</div><div class="cbhand">${v.hands[j].map((c, k) => tile(c, `data-seat="${j}" data-slot="${k}" aria-label="${label(j)} 的 ${k + 1} 号牌 ${face(c)}"`)).join("")}</div></div>`;
   const place = (j) =>
     j < 0
       ? ""
@@ -53,24 +53,50 @@ export function render(el, v, names, i, send, seatLink, seats) {
               action("exchange", "换牌") +
               (drawn ? action("discard", "直接弃掉") : "")
             : action("finish", "看好了");
-  const settlement = result
-    ? `<h3>${done ? "比赛结束 · " + result.winners.map((j) => names[j]).join("、") + " 获胜" : "本局结算"}</h3>
- <table><thead><tr><th>玩家</th><th>亮牌</th><th>牌分</th><th>本局</th><th>累计</th></tr></thead><tbody>${names.map((_, j) => `<tr><td>${seatLink(j, label(j))} ${result.bombs[j] ? "王炸" : caller === j ? "喊卡波" : ""}</td><td>${v.hands[j].map((c) => `<span class="result-card">${artworkFor(c)}${face(c) || "—"}</span>`).join("")}</td><td>${result.raw[j]}</td><td>+${result.delta[j]}</td><td>${v.scores[j]}${result.saved.includes(j) ? "（已减 50）" : ""}</td></tr>`).join("")}</tbody></table>`
-    : "";
   const choices = `<div class="cbhint"></div><div class="cbactions">${controls}</div>`;
-  el.innerHTML = `<section class="cb">${title}${
-    result
-      ? settlement + choices
-      : table(
-          8,
-          seats,
-          place,
-          `
- <div class="cbmiddle"><div class="piles">${stack(-1, v.left, "摸牌堆")}${stack(v.top, v.pileCount, "弃牌堆")}${held}</div></div>${choices}`,
-          "cabo-table",
-          seats[i],
-        )
-  }</section>`;
+  const board = `<div class="cbmiddle"><div class="piles">${stack(-1, v.left, "摸牌堆")}${stack(v.top, v.pileCount, "弃牌堆")}${held}</div></div>${choices}`;
+  const compact = result && el.querySelector(".cb-score.compact")?.dataset.round === String(round);
+  const scroll = el.querySelector(".score-list")?.scrollTop || 0;
+  const ranked = done && context.ratingAfter;
+  const order = names.map((_,j) => j);
+  const ranks = result?.ranks ?? v.scores.map(s => 1 + v.scores.filter(x => x < s).length);
+  if (done) order.sort((a,b) => ranks[a]-ranks[b]);
+  const drawnMatch = done && ranks.every(rank => rank === 1);
+  const podium = done && !drawnMatch ? result.winners.map(j=>names[j]).join("、") +
+    (result.winners.length > 1 ? " 并列获胜" : " 获胜") : "全场平局";
+  const pointsCell = j => {
+    if (!ranked) return "";
+    if (typeof context.players[j] !== "string") return "<td>—</td>";
+    const delta = context.ratingDelta[j];
+    return `<td>${context.ratingAfter[j]} <b class="${delta>0?"gain":delta<0?"loss":""}">${delta>0?"+":""}${delta}</b></td>`;
+  };
+  const center = result ? `
+    <section class="cb-score${compact ? " compact" : ""}" data-round="${round}">
+      <div class="score-heading"><h3>${done ? "比赛结束" : "第 "+round+" 局结算"}</h3>
+        <button class="score-toggle" aria-expanded="${!compact}">${compact ? "展开" : "收起"}</button></div>
+      <div class="score-list">
+        ${done ? `<strong>${podium}</strong>` : ""}
+        <table><thead><tr>${done?"<th>名次</th>":""}<th>玩家</th><th>牌分</th><th>本局</th><th>累计</th>${ranked?"<th>竞技基础分</th>":""}</tr></thead>
+        <tbody>${order.map(j=>`<tr>${done ? `<td>${drawnMatch ? "平局" : (ranks.filter(n=>n===ranks[j]).length>1?"并列":"")+ranks[j]}</td>` : ""}<td>${seatLink(j,label(j))}${result.bombs[j] ? "王炸" : caller === j ? "喊卡波" : ""}</td>
+          <td>${result.raw[j]}</td><td>+${result.delta[j]}</td><td>${v.scores[j]}${result.saved.includes(j) ? "（减 50）" : ""}</td>${pointsCell(j)}</tr>`).join("")}</tbody></table>
+      </div>
+      <div class="score-foot">${choices}</div>
+    </section>` : board;
+  el.innerHTML = `<section class="cb">${title}${table(8, seats, place, center, "cabo-table", seats[i])}</section>`;
+  if (result) {
+    const score = el.querySelector(".cb-score");
+    score.querySelector(".score-list").scrollTop = scroll;
+    score.querySelector(".score-toggle").onclick = e => {
+      const hidden = score.classList.toggle("compact");
+      e.currentTarget.textContent = hidden ? "展开" : "收起";
+      e.currentTarget.setAttribute("aria-expanded", String(!hidden));
+    };
+  } else if (caller !== null) {
+    const notice = document.createElement("div");
+    notice.className = "last-lap";
+    notice.textContent = names[caller] + " 喊了卡波 · 最后一轮";
+    el.querySelector(".cbtitle").append(notice);
+  }
   if (mine && choose) {
     el.querySelectorAll(".stack .tile").forEach((card, index) => {
       const type = index ? "top" : "draw";
@@ -83,15 +109,35 @@ export function render(el, v, names, i, send, seatLink, seats) {
   if (phase === "peek") showSkill(el, lastMove, mine);
   if (phase === "resolving" && lastMove?.type === "swap" && lastMove.actor === turn && !v.skip?.[turn])
     showSkill(el, lastMove, false);
+  // Keep the label upright even on rotated side racks. It only reads the
+  // physical slot, so concealed cards never reveal their face in the tooltip.
+  const tip = document.createElement("span");
+  tip.className = "slot-tip";
+  tip.setAttribute("role", "tooltip");
+  for (const card of el.querySelectorAll(".others .cbhand .tile:not(.gap)")) {
+    const {seat,slot} = card.dataset;
+    card.removeAttribute("title");
+    card.onpointerenter = card.onfocus = () => {
+      tip.textContent = names[seat] + " · 第 " + (+slot + 1) + " 号牌";
+      el.querySelector(".cabo-table").append(tip);
+      const tableBox = tip.parentElement.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      const x = box.left + box.width / 2 - tableBox.left - tip.offsetWidth / 2;
+      const y = box.top - tableBox.top - tip.offsetHeight - 8;
+      tip.style.left = Math.max(6,Math.min(x,tableBox.width-tip.offsetWidth-6)) + "px";
+      tip.style.top = (y < 0 ? box.bottom-tableBox.top+8 : y) + "px";
+    };
+    card.onpointerleave = card.onblur = () => tip.remove();
+  }
   // Only enlarge cards that are already face-up in this player's view.
   for (const card of el.querySelectorAll(".side-rack .cbhand .front")) {
     const preview = document.createElement("span");
     preview.className = "side-preview";
     preview.setAttribute("aria-hidden", "true");
     preview.append(card.querySelector(".card-art").cloneNode());
-    card.onpointerenter = card.onfocus = () =>
-      card.closest(".cbseat").append(preview);
-    card.onpointerleave = card.onblur = () => preview.remove();
+    const show = () => card.closest(".cbseat").append(preview);
+    for (const event of ["pointerenter","focus"]) card.addEventListener(event, show);
+    for (const event of ["pointerleave","blur"]) card.addEventListener(event, () => preview.remove());
   }
   const hint = el.querySelector(".cbhint"),
     actions = el.querySelector(".cbactions");
@@ -225,6 +271,18 @@ function showSkill(el, move, caster, transient = false) {
 // Capture the previous layout before the room redraws, including the private draw.
 export function beforeRender(el, previous, v) {
   if (previous.round !== v.round) return;
+  if (v.result) {
+    if (!previous.result && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      queueMicrotask(() => {
+        for (const card of el.querySelectorAll(".cbhand .front")) {
+          card.animate([{transform:"rotateY(-90deg)"},{transform:"rotateY(0deg)"}],
+            {duration:550,delay:70*Number(card.dataset.slot),fill:"backwards",easing:"ease-out"});
+        }
+        el.querySelector(".cb-score")?.animate([{opacity:0,translate:"0 12px"},{opacity:1,translate:"0 0"}],
+          {delay:680,duration:360,fill:"backwards"});
+      });
+    return;
+  }
   const last = previous.motions?.at(-1)?.id ?? 0;
   const moves = (v.motions ?? []).filter((m) => m.id > last);
   queueMicrotask(() => {

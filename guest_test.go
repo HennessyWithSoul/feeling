@@ -15,7 +15,7 @@ func TestGuestLobby(t *testing.T) {
 	must(err)
 	defer db.Close()
 	games, catalog := loadGames()
-	s := &app{db: db, games: games, catalog: catalog}
+	s := &app{db: db, games: games, catalog: catalog, online: map[string]time.Time{"甲": time.Now()}}
 	must(s.create("cabo", "公开桌", "甲"))
 	must(s.act("乙", request{Op: "join", ID: 1}))
 	must(s.act("甲", request{Op: "ready", ID: 1}))
@@ -85,5 +85,26 @@ func TestPrivatePractice(t *testing.T) {
 	}
 	if s.act("玩家甲", practice) == nil {
 		t.Fatal("duplicate practice table")
+	}
+}
+
+func TestRoomListingRequiresOnlinePlayer(t *testing.T) {
+	s := &app{online: map[string]time.Time{"甲": time.Now().Add(-time.Minute)}}
+	r := Room{Players: []any{"甲", float64(1), "乙"}}
+	if s.listed(r) {
+		t.Fatal("offline room listed")
+	}
+	s.online["乙"] = time.Now()
+	if !s.listed(r) {
+		t.Fatal("active room hidden")
+	}
+	r.Practice = true
+	if s.listed(r) {
+		t.Fatal("practice room listed")
+	}
+	r.Practice = false
+	r.Match = json.RawMessage(`{"done":true}`)
+	if s.listed(r) {
+		t.Fatal("finished room listed")
 	}
 }

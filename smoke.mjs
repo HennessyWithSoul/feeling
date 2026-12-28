@@ -49,6 +49,10 @@ try {
     await click(p, "注册并登录");
     await p.waitForSelector("[data-a=account]");
     assert.equal(await p.getAttribute(".game-scene", "data-game"), "cabo");
+    await p.click("[data-a=ladder]");
+    await p.waitForSelector(".rank-summary");
+    assert.deepEqual(await p.locator(".rank-summary b").allTextContents(), ["未上榜", "0", "0", "0"]);
+    await p.click("dialog [data-a=close]");
     await p.click("nav [data-a=home]");
   }
   await a.setViewportSize({ width: 1024, height: 650 });
@@ -82,7 +86,11 @@ try {
   await a.click('[data-a=club][data-v="好友"]');
   await a.waitForSelector(".friends-page");
   await a.fill("[name=name]", "测试乙");
-  await click(a, "发送申请");
+  await click(a, "查找用户");
+  await a.waitForSelector(".friend-result [data-a=addFriend]");
+  assert.equal(await a.locator(".friend-row").count(), 0);
+  await click(a, "发送好友申请");
+  await a.waitForSelector('.friend-result :text-is("已申请")');
   await c.waitForSelector(".alert");
   await c.click('[data-a=club][data-v="好友"]');
   await c.waitForSelector(".friends-page");
@@ -106,22 +114,28 @@ try {
   await checkRules("卡波");
   assert.ok(await a.isDisabled("[data-a=start]"));
   await switchGame(c, "cabo");
-  await click(c, "加入房间");
+  await click(a, "邀请好友");
+  await a.click('[data-a=invite]');
+  await click(c, "接受邀请");
   await a.waitForSelector('.seats:has-text("测试乙")');
-  await a.click("[data-a=ready]");
-  await a.waitForSelector("[data-a=unready]");
+  assert.equal(await a.locator("[data-a=ready]").count(),0);
   assert.ok(await a.isDisabled("[data-a=start]"));
   await c.click("[data-a=ready]");
+  await a.waitForSelector(".occupied.mine #wait-clock");
   await click(a, "开始游戏");
   for (const p of [a, c]) {
     await p.waitForSelector(".cb");
+    assert.deepEqual((await p.locator(".cbseat .who > span:last-child").allTextContents()).map(x => x.trim().split(" · ")[0]).sort(), ["1","2"]);
     assert.equal(await p.evaluate(() => !!document.fullscreenElement), false);
     await p.waitForSelector(".felt #turn-clock");
     await p.waitForSelector(".felt [data-op=ready]");
     await p.waitForSelector('.rail[data-side="0"] .self');
     assert.ok(await p.isVisible(".lake-stage"));
     const hand = await p.locator(".self .cbhand").boundingBox();
-    assert.ok(hand.x + hand.width < p.viewportSize().width / 2);
+    const opposite = await p.locator(".others .cbhand").boundingBox();
+    const middle = p.viewportSize().width / 2;
+    assert.ok(Math.abs(hand.x + hand.width/2 - middle) < 2);
+    assert.ok(Math.abs(opposite.x + opposite.width/2 - middle) < 2);
     assert.ok(hand.y > p.viewportSize().height / 2);
     assert.equal(await p.locator("#tilt, .view-toggle").count(), 0);
     assert.equal(await p.locator(".piles .stack").count(), 2);
@@ -131,6 +145,10 @@ try {
     assert.ok(await p.isVisible("#history-list"));
     assert.equal(await p.locator(".self .back").count(), 2);
     assert.equal(await p.locator(".others .back").count(), 4);
+    await p.locator('.others [data-slot="2"]').hover();
+    assert.match(await p.innerText(".slot-tip"), / · 第 3 号牌$/);
+    await p.mouse.move(20, 20);
+    assert.equal(await p.locator(".slot-tip").count(), 0);
     await click(p, "记好了");
   }
   await a.waitForSelector("[data-op=call]");
@@ -148,8 +166,9 @@ try {
   await click(a, "保存资料");
   await c.click('.others .who[data-v="测试甲改"]');
   await c.waitForSelector(
-    '.player-card:has-text("好友"):has-text("爱玩卡波 <3")',
+    '.player-card:has-text("爱玩卡波 <3")',
   );
+  assert.deepEqual(await c.locator(".player-card > *").allTextContents(), ["测", "测试甲改", "爱玩卡波 <3"]);
   await c.click("dialog [data-a=close]");
   await a.click("nav [data-a=account]");
   assert.equal((await a.request.get(url+"/avatars/bangdream/manifest.json")).status(),404);
@@ -196,7 +215,7 @@ try {
   await a.waitForTimeout(5200);
   for (const p of [a, c]) {
     assert.ok(await p.isVisible('[data-player="0"] .call-bubble'));
-    assert.doesNotMatch(await p.textContent(".cbtitle"), /喊卡波|最后一轮/);
+    assert.match(await p.textContent(".last-lap"), /测试甲改 喊了卡波 · 最后一轮/);
     assert.match(await p.textContent(".cbtitle"), /牌堆剩余/);
     assert.ok(await p.isVisible(".caller-cat"));
   }
@@ -207,6 +226,16 @@ try {
   await click(c, "直接弃掉");
   for (const p of [a, c]) {
     await p.waitForSelector(".cb table");
+    assert.equal(await p.locator(".reward, #return-clock").count(), 0);
+    assert.equal(await p.locator(".cbhand .front").count(), 8);
+    assert.equal(await p.locator(".cbhand .back").count(), 0);
+    const toggle = p.locator(".score-heading .score-toggle");
+    await p.locator(".cb-score").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const position = await toggle.boundingBox();
+    await toggle.click();
+    assert.ok(await p.isHidden(".score-list"));
+    assert.deepEqual(await toggle.boundingBox(), position);
+    await p.click(".score-toggle");
     await click(p, "准备下一局");
   }
   await a.waitForSelector('.cbtitle:has-text("第 2 局")');
@@ -218,7 +247,6 @@ try {
   await click(a, "确认离开");
   if (process.env.CABO_AI_URL) {
     await click(a, "人机练习");
-    await a.click("[data-a=ready]");
     await click(a, "开始游戏");
     await click(a, "记好了");
     await click(a, "喊卡波");
@@ -238,10 +266,10 @@ try {
   await click(a, "添加 AI");
   await a.waitForSelector('.seats:has-text("AI 1")');
   await click(a, "添加 AI");
-  await a.click("[data-a=ready]");
-  await a.waitForSelector("[data-a=unready]");
+  assert.equal(await a.locator("[data-a=ready]").count(),0);
   assert.ok(await a.isDisabled("[data-a=start]"));
   await c.click("[data-a=ready]");
+  await a.waitForSelector(".occupied.mine #wait-clock");
   await click(a, "开始游戏");
   for (const p of [a, c]) {
     await p.waitForSelector(".hand");
@@ -258,7 +286,6 @@ try {
   await click(c, "离开房间");
   await click(c, "确认离开");
   await click(c, "人机练习");
-  await c.click("[data-a=ready]");
   await click(c, "开始游戏");
   await c.waitForSelector(".hand");
   await c.waitForSelector("#board p:has-text('轮到你出牌')", {
@@ -266,7 +293,7 @@ try {
   });
   if (await c.isEnabled("#pass")) await c.click("#pass");
   else {
-    await c.locator(".hand button").first().click();
+    await c.locator(".hand button").first().click({ position: { x: 8, y: 32 } });
     await c.click("#play");
   }
   await c.waitForSelector("#board p:has-text('等待')");

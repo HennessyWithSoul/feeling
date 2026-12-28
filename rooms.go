@@ -51,7 +51,7 @@ func (s *app) act(me string, a request) error {
 	}
 	var r Room
 	for _, x := range rooms {
-		if x.seat(me) >= 0 && (a.Op == "create" || a.Op == "join" || a.Op == "practice") {
+		if x.seat(me) >= 0 && (a.Op == "create" || a.Op == "join" || a.Op == "acceptInvite" || a.Op == "practice") {
 			return issue("请先退出当前房间")
 		}
 		if x.ID == a.ID {
@@ -96,7 +96,20 @@ func (s *app) act(me string, a request) error {
 	i := r.seat(me)
 	waiting := r.Match == nil
 	maxN := g.num("max")
-	if a.Op == "join" {
+	if waiting && r.WaitUntil > 0 && time.Now().UnixMilli() >= r.WaitUntil {
+		if _, err := s.checkLobby(r, time.Now()); err != nil {
+			return err
+		}
+		return issue("房间已更新，请重试")
+	}
+	if a.Op == "declineInvite" {
+		delete(r.Invites, me)
+		return s.save(r)
+	}
+	if a.Op == "acceptInvite" && r.Invites[me].Until <= time.Now().UnixMilli() {
+		return issue("邀请已失效")
+	}
+	if a.Op == "join" || a.Op == "acceptInvite" {
 		if r.Practice || !waiting || len(r.Players) >= maxN {
 			return issue("暂时无法加入")
 		}
@@ -107,9 +120,20 @@ func (s *app) act(me string, a request) error {
 		return issue("请先加入房间")
 	}
 	switch a.Op {
+	case "invite":
+		return s.invite(r, rooms, me, a.Name)
+	case "kick":
+		j := r.seat(a.Name)
+		if !waiting || i != r.host() || j < 0 || i == j {
+			return issue("无法移出该玩家")
+		}
+		return s.removeWaiting(r, j)
 	case "ready", "unready":
 		if !waiting {
 			return issue("本局已开始")
+		}
+		if i == r.host() {
+			return nil
 		}
 		r.setReady(me, a.Op == "ready")
 		return s.save(r)
@@ -120,14 +144,10 @@ func (s *app) act(me string, a request) error {
 		return s.save(r)
 	}
 	if a.Op == "leave" {
-		if r.Game == "guandan" && r.stage().Done {
+		if r.stage().Done {
 			r.Players[i] = float64(0)
-		} else if waiting || r.stage().Done {
-			r.unseat(i)
-			if !waiting {
-				r.advance(nil)
-			}
-			r.AI = ""
+		} else if waiting {
+			return s.removeWaiting(r, i)
 		} else {
 			r.Players[i] = r.botID()
 		}
@@ -158,9 +178,6 @@ func (s *app) act(me string, a request) error {
 			return issue("仅房主可以操作")
 		}
 		switch {
-		case a.Op == "reset" && r.Game != "guandan" && r.stage().Done:
-			r.advance(nil)
-			r.AI = ""
 		case !waiting:
 			return issue("本局已开始")
 		case a.Op == "bot" && len(r.Players) < maxN:
@@ -178,7 +195,7 @@ func (s *app) act(me string, a request) error {
 			humans := 0
 			for _, p := range r.Players {
 				if name, ok := p.(string); ok {
-					if !slices.Contains(r.Ready, name) {
+					if name != r.Owner && !slices.Contains(r.Ready, name) {
 						return issue("请等待所有玩家准备")
 					}
 					humans++
@@ -186,7 +203,7 @@ func (s *app) act(me string, a request) error {
 			}
 			r.orderSeats()
 			r.MatchID = random()
-			r.Ranked = !r.Practice && humans >= 2
+			r.Ranked = r.Game == "cabo" || (!r.Practice && humans >= 2)
 			next, e := g.run("start", r, r.host(), nil)
 			if e != nil {
 				return e
@@ -212,6 +229,19 @@ func (r Room) status() string {
 	return "游戏中"
 }
 
+// Hide abandoned rooms without deleting a disconnected player's seat.
+func (s *app) listed(r Room) bool {
+	if r.Practice || r.stage().Done {
+		return false
+	}
+	for _, p := range r.Players {
+		if name, ok := p.(string); ok && time.Since(s.online[name]) < 12*time.Second {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *app) state(me string) (any, error) {
 	if me == "" {
 		rooms, err := s.rooms()
@@ -221,7 +251,7 @@ func (s *app) state(me string) (any, error) {
 		// Only publish lobby metadata. Never serialize match state or player lists here.
 		public := make([]map[string]any, 0, len(rooms))
 		for _, r := range rooms {
-			if r.Practice {
+			if !s.listed(r) {
 				continue
 			}
 			public = append(public, map[string]any{
@@ -264,10 +294,15 @@ func (s *app) state(me string) (any, error) {
 	}
 	// Old automatic empty practice tables and other users' solo sessions
 	// are never listed. The owner still receives their own active session.
+	invites := []any{}
 	visible := rooms[:0]
 	for j := range rooms {
 		r := &rooms[j]
-		if r.Practice && r.seat(me) < 0 {
+		if inv, ok := r.Invites[me]; ok && inv.Until > time.Now().UnixMilli() && r.Match == nil && r.seat(inv.From) >= 0 {
+			invites = append(invites, map[string]any{"from": inv.From, "game": r.Game, "id": r.ID, "title": r.Title})
+		}
+		r.Invites = nil
+		if r.seat(me) < 0 && !s.listed(*r) {
 			continue
 		}
 		if r.seat(me) >= 0 {
@@ -302,5 +337,5 @@ func (s *app) state(me string) (any, error) {
 	if e != nil {
 		return nil, e
 	}
-	return map[string]any{"today": today(), "wardrobe": w, "prices": prices, "account": account, "profiles": profiles, "localDemo": localDemo, "me": me, "rooms": rooms, "catalog": s.catalog, "friends": friends}, nil
+	return map[string]any{"invites": invites, "today": today(), "wardrobe": w, "prices": prices, "account": account, "profiles": profiles, "localDemo": localDemo, "me": me, "rooms": rooms, "catalog": s.catalog, "friends": friends}, nil
 }

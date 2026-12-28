@@ -571,16 +571,6 @@
 .depth .cb .cbhand .tile:enabled:hover {
   z-index: 4;
 }
-.depth .cb:has(table) {
-  max-height: 100%;
-  overflow: auto;
-  padding: 18px;
-  background: #081633e6;
-}
-.room.depth #board:has(.cb table) {
-  overflow: auto;
-  height: auto;
-}
 .depth .players ~ .hand .card {
   padding-top: 1px;
 }
@@ -747,8 +737,7 @@
   perspective: calc(var(--camera-distance) * var(--rack-scale, 1));
   perspective-origin: calc(50% - var(--x)) calc(var(--vanish) - var(--y));
 }
-.depth .cabo-table .rail .place:has(+ .place:not(:empty)),
-.depth .cabo-table .rail[data-side="0"] .place:first-child {
+.depth .cabo-table .rail .place:has(+ .place:not(:empty)) {
   --pair: -1;
 }
 .depth .cabo-table .rail .place:not(:empty) + .place {
@@ -799,14 +788,19 @@
   text-shadow: none;
   box-shadow: none;
 }
+.depth .felt .piles .stack .tile:not(.gap) {
+  border: 0;
+  outline: none;
+}
 .depth .felt .stack .tile:enabled {
   cursor: pointer;
-  outline: 2px solid #ffd99599;
-  outline-offset: 2px;
 }
-.depth .felt .stack .tile:enabled:is(:hover, :focus-visible) {
-  outline-color: #ffefb9;
-  box-shadow: 0 0 22px #ffd374b0;
+.depth .felt .piles .stack .tile:enabled:hover {
+  filter: brightness(1.12);
+}
+.depth .felt .piles .stack .tile:enabled:focus-visible {
+  outline: 2px solid #a9eaff;
+  outline-offset: 3px;
 }
 .depth .felt .piles .pending-card .tile {
   outline: 2px solid #ffdc8e;
@@ -950,3 +944,101 @@
 }
 .side-rack .call-bubble {left:50%;top:100%;translate:-50% 0}
 .side-rack .call-bubble::after {left:50%;top:0}
+
+/* Keep the table and its projection intact between the last play and scoring. */
+.depth .cabo-table .felt:has(.cb-score) {
+  top: calc(48% - var(--stage) * .195);
+  transform: translateX(-50%);
+  width: min(46vw, 620px);
+  z-index: 2;
+}
+.cb-score {
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  max-height:calc(var(--stage) * .39);
+  border-radius:18px;
+  border:1px solid #a1dbffc4;
+  background:linear-gradient(140deg,#102c51eb,#08192cda);
+  backdrop-filter:blur(9px);
+  box-shadow:0 12px 36px #010a216b,inset 0 1px #fff2;
+  font-size:clamp(13px,1vw,16px);
+  font-variant-numeric:tabular-nums;
+  text-shadow:none;
+  padding:0 14px;
+}
+.cb-score .score-heading,.score-foot {
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+  flex:none;padding:7px 0;
+}
+.cb-score h3 {font-size:1.18em;color:#fff;margin:0;flex:1;text-align:left}
+.depth .cb-score #turn-clock {font-size:13px;padding:3px 8px;min-width:0}
+.depth .felt .cb-score .score-toggle {
+  order:1; flex:none; width:60px;
+  border:1px solid #afddff70;border-radius:16px;background:#ffffff0c;
+  color:#ddf1ff;font-size:13px;box-shadow:none;height:27px;padding:0 12px;
+}
+.cb-score .score-list {overflow:auto;overscroll-behavior:contain}
+.cb-score table {width:100%;margin:0;text-align:right;color:white;font-size:inherit}
+.cb-score :is(td,th) {padding:4px 8px;white-space:nowrap}
+.cb-score :is(td,th):first-child {text-align:left}
+.cb-score td:last-child {font-weight:bold;color:#ffda8e}
+.cb-score th {position:sticky;top:0;background:#163253;color:#cfe7ff;z-index:1}
+.depth .felt .cb-score .who {
+  color:white;background:none;box-shadow:none;border:none;padding:0;
+  max-width:18vw;font-size:inherit;height:auto;margin-right:6px;
+}
+.cb-score .who .portrait {--size:24px}
+.depth .cabo-table .cb-score .cbactions {min-height:0;font-size:14px}
+.depth .cabo-table .cb-score .cbactions button {height:32px;font-size:14px}
+.cb-score .reward {background:none;color:#ffdb91;padding:0;font-size:13px}
+.cb-score .score-foot:has([data-op="ready"]) {justify-content:center}
+.cb-score .score-foot .reward {order:-1}
+.cb-score.compact :is(.score-list,.score-foot),.cb-score .cbhint {display:none!important}
+.depth .cb .cbtitle .last-lap {
+  position:absolute;left:0;top:calc(100% + 7px);max-width:24vw;text-align:center;
+  background:#ffe495;color:#402005;border:1px solid #fff4c8;
+  padding:6px 18px;font-weight:800;border-radius:22px;
+}
+.depth .cabo-table .cbseat.called > div:first-child {
+  border-color:#ffda73;box-shadow:0 0 0 2px #ffb641,0 0 18px #ffc157ad;
+}
+.depth .cabo-table .call-bubble {
+  color:#492209;background:#ffdf72;border:2px solid white;
+  font-size:clamp(17px,1.6vw,25px);padding:6px 12px;
+}
+.depth .cabo-table .cbactions [data-op="cancel"] {
+  background:#e6f2ff;
+  color:#132d4c;
+  border:1px solid #bddafe;
+  text-shadow:none;
+  box-shadow:0 3px #7793b0;
+}
+.cabo-table .slot-tip {
+  position:absolute;
+  z-index:8;
+  pointer-events:none;
+  border:1px solid #91bae4;
+  background:#081c39f5;
+  color:white;
+  font-size:14px;
+  font-weight:600;
+  padding:6px 12px;
+  border-radius:9px;
+  box-shadow:0 4px 14px #03091970;
+}
+.cb-score #return-clock {font-size:13px;padding:4px 8px;white-space:nowrap}
+.cb-score .cbactions:empty {display:none}
+.depth .cb-score .score-list > strong {
+  display:block;font:700 17px/1.5 system-ui;letter-spacing:normal;color:#ffda8e;
+}
+@media (max-height:760px) {
+  .cb-score :is(td,th) {padding-block:1px}
+  .cb-score .who .portrait {--size:20px}
+  .cb-score .score-heading,.cb-score .score-foot {padding-block:4px}
+}
+.cb-score .gain {color:#79edba}
+.cb-score .loss {color:#ff9a92}
+.cb-score:has(#return-clock) :is(td,th) {padding-inline:4px}
+.cb-score:has(#return-clock) td:nth-child(2) {text-align:left}
+.cb-score:has(#return-clock) .who {max-width:min(14vw,160px)}

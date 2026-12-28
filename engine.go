@@ -71,12 +71,17 @@ func loadGames() (map[string]*game, []map[string]any) {
 }
 
 type Room struct {
-	Series      json.RawMessage `json:"series,omitempty"`
-	Ready       []string        `json:"ready,omitempty"`
-	ReturnAt    int64           `json:"returnAt,omitempty"`
-	RatingDelta []int           `json:"ratingDelta,omitempty"`
-	MatchID     string          `json:"matchID,omitempty"`
-	Ranked      bool            `json:"ranked,omitempty"`
+	Series      json.RawMessage       `json:"series,omitempty"`
+	WaitFor     string                `json:"waitFor,omitempty"`
+	WaitUntil   int64                 `json:"waitUntil,omitempty"`
+	WaitStart   bool                  `json:"waitStart,omitempty"`
+	Invites     map[string]invitation `json:"invites,omitempty"`
+	Ready       []string              `json:"ready,omitempty"`
+	ReturnAt    int64                 `json:"returnAt,omitempty"`
+	RatingAfter []int                 `json:"ratingAfter,omitempty"`
+	RatingDelta []int                 `json:"ratingDelta,omitempty"`
+	MatchID     string                `json:"matchID,omitempty"`
+	Ranked      bool                  `json:"ranked,omitempty"`
 
 	DealUntil int64           `json:"dealUntil,omitempty"`
 	Deadline  int64           `json:"deadline,omitempty"`
@@ -186,8 +191,14 @@ func (s *app) bots() {
 			log.Print(e)
 		}
 		for _, r := range rooms {
+			if r.Match == nil {
+				if _, err := s.checkLobby(r, time.Now()); err != nil {
+					log.Print(err)
+				}
+				continue
+			}
 			st := r.stage()
-			if st.Done && r.Game == "guandan" {
+			if st.Done {
 				if r.returnToRoom(time.Now()) {
 					if err := s.save(r); err != nil {
 						log.Print(err)
@@ -195,7 +206,7 @@ func (s *app) bots() {
 				}
 				continue
 			}
-			if r.Match == nil || st.Done || s.pending[r.ID] || st.Turn < 0 || st.Turn >= len(r.Players) {
+			if s.pending[r.ID] || st.Turn < 0 || st.Turn >= len(r.Players) {
 				continue
 			}
 			if time.Now().UnixMilli() >= r.Deadline {

@@ -35,11 +35,12 @@ dialog:has(.studio, .ranking) {
   line-height: 1.8;
 }
 dialog:has(.ranking) {
-  width: 580px;
+  width: min(680px, 94vw);
 }
 .rank-summary {
-  justify-content: space-between;
-  padding: 20px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px 18px;
   border-radius: 12px;
   margin: 16px 0;
   background: #183f38;
@@ -52,12 +53,12 @@ dialog:has(.ranking) {
 }
 .standing {
   display: grid;
-  grid-template-columns: 60px 1fr 100px 75px;
+  grid-template-columns: 60px 1fr 65px 65px 85px;
   padding: 12px;
   border-bottom: 1px solid #e1e4da;
   align-items: center;
 }
-.standing > :last-child {
+.standing > :nth-child(n+3) {
   text-align: right;
 }
 .standing.mine {
@@ -958,3 +959,46 @@ dialog:has(.studio) > .error:empty {
 .event-card h2 {font-size:28px;margin:18px 0 10px}
 .event-card span {color:#923929;font-weight:600}
 .event-card p {margin:0 0 28px}
+
+.standing span:nth-child(2) {overflow-wrap:anywhere}
+.rank-summary span {color: #e4f2ec; font-size: 14px}
+.rank-summary b {color: #fff; margin-left: 4px; font-size: 18px; font-variant-numeric: tabular-nums}
+
+.friend-result:not(:empty) {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #dce5de;
+  color: #31564b;
+}
+.friend-result > div {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.friend-result strong {margin-right:auto; overflow-wrap:anywhere}
+
+#invitations {
+  position:fixed; right:24px; top:86px; z-index:500;
+  max-height:70vh; overflow:auto; border-radius:14px;
+  box-shadow:0 8px 30px #10271f33;
+}
+#invitations > div {
+  padding:20px; background:#fffef8; color:#183f38;
+  width:310px; overflow-wrap:anywhere; border-bottom:1px solid #dfede5;
+}
+#invitations p {margin:6px 0 14px; font-size:14px}
+.seats .occupied {position:relative}
+#wait-clock {
+  position:absolute;
+  top:-8px;
+  right:-6px;
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:#ffe3a0;
+  color:#192e39;
+  border:2px solid #203448;
+  font:bold 16px/1 system-ui;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+#wait-clock.urgent {background:#b32935; color:white; border-color:#ffd9cc}
+.seat-detail [data-a=kickPrompt] {color:#ffb8ad; padding:0 4px}

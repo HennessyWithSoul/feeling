@@ -1,4 +1,3 @@
-import {names as castNames} from "./cast-names.js";
 import {studio,ladder} from "./studio.js";
 import { table } from "./table.js";
 const $ = (s) => document.querySelector(s);
@@ -33,12 +32,17 @@ function toast(t) {
 }
 let clockOffset = 0;
 function tick() {
-  const clock = $("#turn-clock, #return-clock");
+  const clock = $("#turn-clock, #return-clock, #wait-clock");
   if (!clock) return;
   const seconds = Math.max(
     0,
     Math.ceil((Number(clock.dataset.end) - Date.now() - clockOffset) / 1000),
   );
+  if (clock.id === "wait-clock") {
+    clock.textContent = seconds;
+    clock.classList.toggle("urgent", seconds <= 5);
+    return;
+  }
   clock.querySelector("b").textContent = seconds + " 秒";
   if (clock.id === "turn-clock") clock.classList.toggle("urgent", seconds <= 5);
 }
@@ -96,10 +100,13 @@ async function api(op, args = {}, draft) {
     data = d;
     const dialogPurchase = op === "buy" && dialog.open;
     if (op) dialog.close();
-    if (op === "friend") $('.friends-page form')?.reset();
     if (!d.me && document.body.classList.contains("auth") && !op) return;
     if (op || !same) {
       const next = d.me ? current() : null;
+      if (previous && !next && !op) {
+        dialog.close();
+        toast("你已被移出房间");
+      }
       if (previous && !next && document.fullscreenElement)
         document.exitFullscreen().catch(() => {});
       if (
@@ -118,6 +125,7 @@ async function api(op, args = {}, draft) {
     if (dialogPurchase) studio(dialog,data,modal,api,true,draft);
     if (op === "dress") toast("角色造型已保存");
     if (op === "profile") toast("资料已保存");
+    if (op === "invite") toast("已发送对局邀请");
     if (op === "friend") toast("好友申请已发送");
   } catch (e) {
     toast(e.message);
@@ -147,60 +155,21 @@ function playerLink(x, caption = player(x)) {
       '"',
   );
 }
+// Match indices follow occupied seats in table order. Keep physical slots for moves.
+function seatNumber(room, position) {
+  return room.game === "cabo"
+    ? 1 + room.seats.filter(slot => slot < position).length
+    : position + 1;
+}
 function showPlayer(x) {
-  const ai = typeof x === "number",
-    r = current(),
-    idx = r?.players.indexOf(x) ?? -1;
-  const f = data.friends.find((f) => f.name === x),
-    p = data.profiles[x];
-  const relation =
-    x === data.me
-      ? "我"
-      : f?.status === "friend"
-        ? "好友"
-        : f?.status === "sent"
-          ? "好友申请已发送"
-          : f?.status === "incoming"
-            ? "待接受好友申请"
-            : "玩家";
-  const status = ai
-    ? "AI 陪玩"
-    : relation + " · " + (p?.online ? "在线" : "离线");
-  const seat =
-    idx < 0
-      ? ""
-      : '<p class="player-seat">' +
-        game(r.game).name +
-        " · " +
-        (r.seats[idx] + 1) +
-        " 号位 · " +
-        r.status +
-        "</p>";
-  const bio =
-    !ai && p?.bio ? '<p class="signature">' + esc(p.bio) + "</p>" : "";
-  const action = ai
-    ? ""
-    : x === data.me
-      ? button("account", "编辑资料", "green")
-      : !f
-        ? button("addFriend", "添加好友", "green", 'data-v="' + esc(x) + '"')
-        : f.status === "incoming"
-          ? button("accept", "接受好友申请", "green", 'data-v="' + esc(x) + '"')
-          : "";
+  const bio = typeof x === "string" && data.profiles[x]?.bio;
   modal(
     "玩家资料",
-    '<div class="player-card">' +
-      portrait(x) +
-      "<h3>" +
-      esc(player(x)) +
-      "</h3><small>" +
-      status +
-      "</small>" +
-      bio +
-      (p?.look?.model?`<p>角色 · ${castNames[p.look.model]}</p>`:"") +
-      seat +
-      action +
-      "</div>",
+    `<div class="player-card">
+      ${portrait(x)}
+      <h3>${esc(player(x))}</h3>
+      ${bio ? `<p class="signature">${esc(bio)}</p>` : ""}
+    </div>`,
   );
 }
 function editProfile() {
@@ -341,6 +310,43 @@ window.addEventListener("popstate", event => {
   query = prev.query || "";
   render();
 });
+function friendSearch() {
+  return form("findPlayer", '<input name="name" maxlength="16" required placeholder="输入好友的完整用户名">', "查找用户") +
+    '<div class="friend-result" aria-live="polite"></div>';
+}
+
+function displayMatch(host) {
+  const {name, avatar} = host.match;
+  const relation = data.friends.find(f => f.name === name)?.status;
+  const action = relation === "friend" ? "已是好友" : relation === "sent" ? "已申请" :
+    button(relation === "incoming" ? "accept" : "addFriend", relation === "incoming" ? "接受申请" : "发送好友申请", "green", 'data-v="' + esc(name) + '"');
+  host.innerHTML = `<div>${portrait(name, avatar)}<strong>${esc(name)}</strong>${action}</div>`;
+}
+
+async function findPlayer(form) {
+  const host = form.nextElementSibling;
+  const pending = document.createElement("span");
+  pending.textContent = "正在查找…";
+  host.match = null;
+  host.replaceChildren(pending);
+  try {
+    const response = await fetch(apiURL, {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({op:"findPlayer",name:form.elements.name.value}),
+    });
+    const result = await response.json();
+    if (!pending.isConnected) return;
+    if (!response.ok || result.error) {
+      pending.textContent = result.error || "查找失败，请重试";
+      return;
+    }
+    host.match = result;
+    displayMatch(host);
+  } catch {
+    pending.textContent = "查找失败，请重试";
+  }
+}
+
 function friendList() {
   return data.friends.map(f =>
     `<div class="bar friend-row">${playerLink(f.name)} ${f.status === "incoming" ? button("accept", "接受", "green", 'data-v="' + esc(f.name) + '"') : f.status === "sent" ? "已申请" : f.online ? "在线" : "离线"}</div>`
@@ -366,16 +372,18 @@ function clubPage(draft) {
   if (clubTab === "好友") {
     if (!main.querySelector(".friends-page")) page(`<div class="friends-page">
       <article><h2>我的好友</h2><small id="friend-count"></small><div id="friend-list"></div></article>
-      <article><h2>添加好友</h2>${form("friend",'<input name="name" required maxlength="16" placeholder="输入好友的完整用户名">',"发送申请")}</article>
+      <article><h2>添加好友</h2>${friendSearch()}</article>
     </div>`);
     const accepted = friends.filter(f => f.status === "friend");
     $("#friend-count").textContent = `${accepted.filter(f=>f.online).length} 人在线 · 共 ${accepted.length} 位好友 · ${friends.filter(f=>f.status==="incoming").length} 条申请`;
     $("#friend-list").innerHTML = friendList();
+    const result = main.querySelector(".friend-result");
+    if (result.match) displayMatch(result);
     return;
   }
   const claimed = w.claimedDay === today, played = w.playedDay === today;
   page(`<article class="event-card"><div><span>每日活动　/　北京时间零点刷新</span>
-    <h2>每日首局 · 额外 10 金币</h2><p>完成任意一局游戏即可领取，含人机练习。</p>
+    <h2>每日首局 · 额外 10 金币</h2><p>完成一场比赛即可领取，含人机练习。卡波需完成整场。</p>
     <strong>今日进度　${played ? 1 : 0} / 1</strong></div>
     ${played ? button("claim",claimed?"已领取":"领取奖励","green",claimed?"disabled":"") : button("hall","前往游戏大厅","green")}</article>`);
 }
@@ -412,6 +420,18 @@ function render(shopDraft) {
   }
   const { me, friends } = data,
     r = current();
+  $("#invitations")?.remove();
+  if (!r && data.invites?.length) {
+    const box = document.createElement("aside");
+    box.id = "invitations";
+    box.setAttribute("aria-live","polite");
+    box.innerHTML = data.invites.map(inv => `<div>
+      <strong>${esc(inv.from)} 邀请你玩${esc(game(inv.game).name)}</strong>
+      <p>${esc(inv.title)} · #${inv.id}</p>
+      ${button("declineInvite","拒绝","plain",`data-v="${inv.id}"`)}
+      ${button("acceptInvite","接受邀请","green",`data-v="${inv.id}"`)}</div>`).join("");
+    document.body.append(box);
+  }
   const page = r ? "room" : clubTab ? "home" : filter ? "hall" : "home";
   document.title = "feeling · " + (clubTab || "桌游大厅");
   document.body.className = page;
@@ -571,6 +591,9 @@ function resizeHistory(panel) {
   };
 }
 function renderHistory(r, scroll, follow) {
+  const oldHistory = $("#board .game-history");
+  const expanded = oldHistory?.querySelector("[aria-expanded]")?.getAttribute("aria-expanded");
+  oldHistory?.remove();
   const entries = r.view.log;
   if (!entries) return;
   const rows = [];
@@ -580,7 +603,7 @@ function renderHistory(r, scroll, follow) {
       round = item.round;
       rows.push(`<li class="log-round">第 ${round} 局</li>`);
     }
-    const text = item.text.replace(
+    const text = r.game === "cabo" ? item.text : item.text.replace(
       /座位 (\d+)/g,
       (_, n) => "座位 " + (r.seats[n - 1] + 1),
     );
@@ -597,13 +620,15 @@ function renderHistory(r, scroll, follow) {
   );
   const list = $("#history-list"),
     toggle = $(".game-history button");
+  let closed = r.view.result ? expanded !== "true" : historyClosed;
   function sync() {
-    toggle.setAttribute("aria-expanded", String(!historyClosed));
-    toggle.title = historyClosed ? "展开对局记录" : "收起对局记录";
+    toggle.setAttribute("aria-expanded", String(!closed));
+    toggle.title = closed ? "展开对局记录" : "收起对局记录";
   }
   if (r.game === "cabo") resizeHistory(list.parentElement);
   toggle.onclick = () => {
-    historyClosed = !historyClosed;
+    closed = !closed;
+    if (!r.view.result) historyClosed = closed;
     sync();
   };
   sync();
@@ -619,12 +644,13 @@ function room(r) {
   const scroll = oldLog?.scrollTop ?? 0;
   const follow =
     !oldLog || oldLog.scrollHeight - oldLog.clientHeight - scroll < 5;
-  const keepBoard = r.game === "guandan" && r.view && $("#board .gd-arena");
+  const keepScore = r.game === "cabo" && r.view?.result && $("#board .cb-score");
+  const keepBoard = keepScore || r.game === "guandan" && r.view && $("#board .gd-arena");
   if (keepBoard) {
     const screen = $("main .bar [data-a=screen]");
     if (screen) screen.textContent = screenLabel();
   } else $("main").innerHTML =
-    `<section class="bar"><h3>${esc(r.title)} <small>#${r.id} · ${g.name}${r.ai ? " · AI " + esc(r.ai) : ""}</small></h3><span class="grow"></span>${fixedCamera ? "" : viewSwitch()}${document.fullscreenEnabled ? button("screen", screenLabel(), "outline") : ""}${rulesButton(g)}${button("leave", "离开房间", "outline")}</section><div id="board" ${fixedCamera ? 'style="--pitch: 40deg"' : ""}></div>`;
+    `<section class="bar"><h3>${esc(r.title)} <small>#${r.id} · ${g.name}${r.ai ? " · AI " + esc(r.ai) : ""}</small></h3><span class="grow"></span>${!r.view && !r.practice && r.players.length < g.max ? button("inviteList","邀请好友","outline") : ""}${fixedCamera ? "" : viewSwitch()}${document.fullscreenEnabled ? button("screen", screenLabel(), "outline") : ""}${rulesButton(g)}${button("leave", "离开房间", "outline")}</section><div id="board" ${fixedCamera ? 'style="--pitch: 40deg"' : ""}></div>`;
   if (r.view) {
     plugins[g.id].render(
       $("#board"),
@@ -634,30 +660,26 @@ function room(r) {
       (action) => api("play", { id: r.id, action }),
       (j, caption) => playerLink(r.players[j], caption),
       r.seats,
-      {id:r.matchID||String(r.id),dealUntil:r.dealUntil ? r.dealUntil-clockOffset : 0,looks:r.players.map(x=>typeof x==="number"?null:data.profiles[x]?.look||{}),ranked:r.ranked},
+      {id:r.matchID||String(r.id),dealUntil:r.dealUntil ? r.dealUntil-clockOffset : 0,looks:r.players.map(x=>typeof x==="number"?null:data.profiles[x]?.look||{}),ranked:r.ranked,ratingDelta:r.ratingDelta,ratingAfter:r.ratingAfter,players:r.players},
     );
-    const center = $("#board .felt") ?? $("#board");
+    const center = $("#board .score-foot") ?? $("#board .felt") ?? $("#board");
     if (r.deadline) {
-      center.insertAdjacentHTML(
+      ($("#board .score-heading") ?? center).insertAdjacentHTML(
         center.id === "board" ? "beforeend" : "afterbegin",
         `<span id="turn-clock" data-end="${r.deadline}" title="每回合限时 30 秒">${icon("clock")}<b></b></span>`,
       );
       tick();
     }
     if (g.id !== "guandan") renderHistory(r, scroll, follow);
-    if (r.matchID && (r.view.done || r.view.phase === "result")) {
+    if (r.matchID && r.view.done) {
       const delta = r.ratingDelta?.[i];
       const change = delta == null ? "" : "　竞技基础分 " + (delta>=0?"+":"") + delta;
-      center.insertAdjacentHTML("beforeend", `<span class="reward">◈ 本局 +20 金币${change}</span>`);
+      center.insertAdjacentHTML("beforeend", `<span class="reward">◈ 本场 +20 金币${change}</span>`);
     }
     if (r.view.done && r.returnAt) {
-      center.insertAdjacentHTML("beforeend", `<span id="return-clock" data-end="${r.returnAt}"><b></b>后自动返回原房间</span>`);
+      ($("#board .score-heading") ?? center).insertAdjacentHTML("beforeend", `<span id="return-clock" data-end="${r.returnAt}"><b></b>后自动返回原房间</span>`);
       tick();
-    } else if (r.view.done && host && g.id !== "guandan")
-      center.insertAdjacentHTML(
-        "beforeend",
-        button("reset", "返回准备", "green"),
-      );
+    }
     return;
   }
   const n = r.players.length,
@@ -665,13 +687,13 @@ function room(r) {
     x = r.exchange;
   const action = (op, label, pos, cls = "seat-action") =>
     button(op, label, cls, `data-v="${pos}"`);
-  const ready = p => typeof p === "number" || !!r.ready?.includes(p);
+  const ready = p => p === r.owner || typeof p === "number" || !!r.ready?.includes(p);
   const readyCount = r.players.filter(ready).length;
   const chair = (j, pos) => {
     if (j < 0)
       return action(
         "sit",
-        icon("armchair") + `<span>${pos + 1} 号位 · 入座</span>`,
+        icon("armchair") + (g.id === "cabo" ? "<span>入座</span>" : `<span>${pos + 1} 号位 · 入座</span>`),
         pos,
         "vacant",
       );
@@ -679,7 +701,7 @@ function room(r) {
       ai = typeof p === "number",
       mine = j === i;
     const tags = [
-      pos + 1 + " 号",
+      seatNumber(r, pos) + " 号",
       p === r.owner ? "房主" : "",
       mine ? "我" : "",
     ]
@@ -691,7 +713,11 @@ function room(r) {
       : mine || x
         ? ""
         : action("askSeat", "换座", pos);
-    return `<div class="occupied ${mine ? "mine" : ""}">${playerLink(p)}<div class="seat-detail"><span>${tags}</span><b class="seat-state ${ready(p) ? "is-ready" : ""}">${ready(p) ? "已准备" : "未准备"}</b>${move}</div></div>`;
+    const kick = host && !ai && !mine ? button("kickPrompt","踢出","seat-action",`data-v="${esc(p)}"`) : "";
+    const countdown = r.waitUntil && r.waitFor === p
+      ? `<span id="wait-clock" role="timer" aria-label="${r.waitStart ? "开局" : "准备"}剩余秒数" data-end="${r.waitUntil}"></span>`
+      : "";
+    return `<div class="occupied ${mine ? "mine" : ""}">${countdown}${playerLink(p)}<div class="seat-detail"><span>${tags}</span>${p===r.owner ? "" : `<b class="seat-state ${ready(p) ? "is-ready" : ""}">${ready(p) ? "已准备" : "未准备"}</b>`}${move}${kick}</div></div>`;
   };
   const toggleReady = ready(data.me)
     ? button("unready", "取消准备", "add-bot")
@@ -703,24 +729,25 @@ function room(r) {
         "add-bot",
         n >= g.max ? "disabled" : "",
       ) +
-      toggleReady + button(
+      button(
         "start",
         "开始游戏",
         "begin-game",
         n < g.min || n > g.max || readyCount !== n ? "disabled" : "",
       )
-    : toggleReady + (ready(data.me) && readyCount === n && n >= g.min ? "等待房主开局" : "");
+    : toggleReady;
   const request =
     x?.to === here
-      ? `<div>${x.from + 1} 号位想与你换座</div>${action("acceptSeat", "同意", x.from)}${action("cancelSeat", "拒绝", x.from)}`
+      ? `<div>${seatNumber(r, x.from)} 号位想与你换座</div>${action("acceptSeat", "同意", x.from)}${action("cancelSeat", "拒绝", x.from)}`
       : x?.from === here
-        ? `等待 ${x.to + 1} 号位回应 ${action("cancelSeat", "取消", x.to)}`
+        ? `等待 ${seatNumber(r, x.to)} 号位回应 ${action("cancelSeat", "取消", x.to)}`
         : "";
   const center = `<div class="table-brand">◆　feeling　◆</div><strong>${g.name}</strong>
-  <div class="capacity">${n} / ${g.max} 人 · 已准备 ${readyCount} / ${n}${n < g.min ? " · 还差 " + (g.min - n) + " 人" : ""}</div>
+  <div class="capacity">${n} / ${g.max} 人${n>1 ? ` · 已准备 ${readyCount-1} / ${n-1}` : ""}${n < g.min ? " · 还差 " + (g.min - n) + " 人" : ""}</div>
   <div class="table-buttons">${controls}</div>
-  <div class="seat-help">${request || (g.id === "guandan" ? plugins.guandan.roomInfo(r.series) : "逆时针行动 · 每边最多两人")}</div>`;
+  <div class="seat-help">${request || (g.id === "guandan" ? plugins.guandan.roomInfo(r.series) : "")}</div>`;
   $("#board").innerHTML = table(g.max, r.seats, chair, center, "seats");
+  tick();
 }
 function modal(title, body) {
   dialog.innerHTML = `<div class="bar"><h3>${title}</h3>${button("close", icon("x"), "plain")}</div>${body}<div class="error"></div>`;
@@ -749,8 +776,15 @@ function login(mode = "login", gated = false) {
  ${reg || bind ? button("login", "已有账号？登录", "plain") : button("register", "没有账号？立即注册", "plain") + button("bind", "绑定旧账号", "plain")}
  </section>`;
 }
+document.addEventListener("input", e => {
+  if (e.target.form?.dataset.op !== "findPlayer") return;
+  const host = e.target.form.nextElementSibling;
+  host.match = null;
+  host.replaceChildren();
+});
 document.addEventListener("submit", (e) => {
   e.preventDefault();
+  if (e.target.dataset.op === "findPlayer") return findPlayer(e.target);
   api(e.target.dataset.op, Object.fromEntries(new FormData(e.target)));
 });
 function act(a, v) {
@@ -843,12 +877,7 @@ function act(a, v) {
     case "friends":
       return modal(
         "我的好友",
-        form(
-          "friend",
-          '<input name="name" required placeholder="输入好友的完整用户名">',
-          "发送申请",
-        ) +
-          friendList(),
+        friendSearch() + friendList(),
       );
     case "accept":
       return api(a, { name: v });
@@ -869,6 +898,21 @@ function act(a, v) {
     case "acceptSeat":
     case "cancelSeat":
       return api(a, { id, index: +v, name: r.players[r.seats.indexOf(+v)] });
+    case "inviteList": {
+      if (!r || r.view) return;
+      const friends = data.friends.filter(f => f.status === "friend" && !r.players.includes(f.name));
+      return modal("邀请好友", friends.map(f => `<div class="bar friend-row">
+        ${portrait(f.name)}<strong>${esc(f.name)}</strong><span class="grow"></span>
+        ${f.online ? "在线" : "离线"}${button("invite","邀请","green",`data-v="${esc(f.name)}"`)}</div>`).join("") || "<p>暂无可邀请的好友</p>");
+    }
+    case "kickPrompt":
+      return modal("移出房间", `<p>确定将 ${esc(v)} 移出房间？</p>` +
+        button("close","取消","plain") + button("kick","确认踢出","green",`data-v="${esc(v)}"`));
+    case "invite":
+    case "kick":
+      return api(a,{id,name:v});
+    case "declineInvite":
+    case "acceptInvite":
     case "join":
       return api(a, { id: +v });
     case "rules": {

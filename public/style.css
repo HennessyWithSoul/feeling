@@ -172,7 +172,7 @@ article {
 .blue {
   background: #cdc3f8;
 }
-article img {
+article > img {
   position: absolute;
   right: 0;
   top: 0;
@@ -382,7 +382,7 @@ p {
   background: #ffedaf;
 }
 @media (max-width: 1100px) {
-  article img {
+  article > img {
     width: 51%;
   }
   .hand .card {
@@ -972,7 +972,6 @@ dialog > .bar > h3 {
   margin: 12px 0 4px;
   overflow-wrap: anywhere;
 }
-.player-card small,
 .account-form small {
   color: #6c736b;
 }
@@ -982,11 +981,6 @@ dialog > .bar > h3 {
 }
 .player-card .signature {
   overflow-wrap: anywhere;
-}
-.player-seat {
-  background: #e7ebde;
-  padding: 10px;
-  border-radius: 6px;
 }
 .friend-row {
   margin: 12px 0;
@@ -1772,13 +1766,6 @@ body .flying-card:disabled {
 #board:has(.hand) .game-history {
   bottom: 148px;
 }
-#board:has(.cb table) .game-history {
-  position: relative;
-  bottom: auto;
-  left: 0;
-  align-self: flex-start;
-  margin-top: 10px;
-}
 @media (min-width: 1250px) and (min-height: 800px) {
   #board:has(.hand) .game-history {
     bottom: 164px;
@@ -1813,22 +1800,6 @@ body .flying-card:disabled {
 .cb .cbhand .tile {
   max-width: calc((var(--rail) - 43px) * 0.75);
   justify-self: center;
-}
-.cb .result-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  vertical-align: middle;
-  min-width: 55px;
-  font-variant-numeric: tabular-nums;
-}
-.result-card .card-art {
-  width: 30px;
-  height: 42px;
-  border-radius: 3px;
-}
-.cb:has(.result-card) td {
-  padding-block: 5px;
 }
 
 .game-history:has(.history-grip) {

@@ -117,14 +117,13 @@ func award(tx *sql.Tx, r *Room) error {
 	var g struct {
 		Round   int
 		Done    bool
-		Phase   string
-		Result  struct{ Winners []int }
+		Scores  []int
 		Winners []int
 	}
 	if err := json.Unmarshal(r.Match, &g); err != nil {
 		return err
 	}
-	if !g.Done && g.Phase != "result" {
+	if !g.Done {
 		return nil
 	}
 	res, e := tx.Exec("INSERT INTO receipts(matchid,roundno) VALUES($1,$2) ON CONFLICT DO NOTHING", r.MatchID, g.Round)
@@ -132,11 +131,30 @@ func award(tx *sql.Tx, r *Room) error {
 		return e
 	}
 	n, e := res.RowsAffected()
-	if e != nil || n == 0 {
+	if e != nil {
 		return e
 	}
-	if len(g.Winners) == 0 {
-		g.Winners = g.Result.Winners
+	if n == 0 {
+		// A repeated settlement may carry the pre-award room snapshot.
+		// Keep the committed score changes, but allow seats to be vacated.
+		var raw string
+		if e = tx.QueryRow("SELECT data FROM rooms WHERE id=$1", r.ID).Scan(&raw); e != nil {
+			return e
+		}
+		var saved Room
+		if e = json.Unmarshal([]byte(raw), &saved); e != nil {
+			return e
+		}
+		if saved.MatchID != r.MatchID {
+			return issue("本场比赛已经结算")
+		}
+		r.RatingDelta, r.RatingAfter = saved.RatingDelta, saved.RatingAfter
+		return nil
+	}
+	if r.Game == "cabo" {
+		if e = awardCabo(tx, r, g.Scores); e != nil {
+			return e
+		}
 	}
 	for i, p := range r.Players {
 		name, ok := p.(string)
@@ -152,7 +170,7 @@ func award(tx *sql.Tx, r *Room) error {
 		if e = storeWardrobe(tx, name, w); e != nil {
 			return e
 		}
-		if !g.Done || !r.Ranked || len(g.Winners) == 0 {
+		if r.Game == "cabo" || !r.Ranked || len(g.Winners) == 0 {
 			continue
 		}
 		win := slices.Contains(g.Winners, i)
@@ -177,18 +195,27 @@ func award(tx *sql.Tx, r *Room) error {
 }
 
 type standing struct {
-	Name   string `json:"name"`
-	Score  int    `json:"score"`
-	Played int    `json:"played"`
-	Wins   int    `json:"wins"`
-	Rank   int    `json:"rank"`
+	Tier       string  `json:"tier,omitempty"`
+	Draws      int     `json:"draws"`
+	Solo       int     `json:"solo"`
+	Samples    int     `json:"samples"`
+	Weighted   float64 `json:"weighted"`
+	Base       int     `json:"base"`
+	lastPlayed int64
+	Name       string `json:"name"`
+	Score      int    `json:"score"`
+	Played     int    `json:"played"`
+	Wins       int    `json:"wins"`
+	Rank       int    `json:"rank"`
 }
 
 func (s *app) ladder(id string) ([]standing, error) {
 	if s.games[id] == nil {
 		return nil, issue("未知游戏")
 	}
-	rows, e := s.db.Query("SELECT name,score,played,wins FROM ratings WHERE game=$1 ORDER BY score DESC,wins DESC,name", id)
+	rows, e := s.db.Query(`SELECT r.name,r.score,r.played,r.wins,COALESCE(c.samples,0),COALESCE(c.solo,0),COALESCE(c.draws,0),COALESCE(c.share,0),COALESCE(c.last_played,0)
+ FROM ratings r LEFT JOIN cabo_stats c ON r.name=c.name AND r.game='cabo'
+ WHERE r.game=$1 ORDER BY r.score DESC,r.wins DESC,r.name`, id)
 	if e != nil {
 		return nil, e
 	}
@@ -196,12 +223,19 @@ func (s *app) ladder(id string) ([]standing, error) {
 	list := []standing{}
 	for rows.Next() {
 		var v standing
-		if e = rows.Scan(&v.Name, &v.Score, &v.Played, &v.Wins); e != nil {
+		var share int
+		if e = rows.Scan(&v.Name, &v.Score, &v.Played, &v.Wins, &v.Samples, &v.Solo, &v.Draws, &share, &v.lastPlayed); e != nil {
 			return nil, e
 		}
+		v.Base = v.Score
+		v.Weighted = float64(share) / winUnits
 		list = append(list, v)
 	}
-	calibrate(list)
+	if id == "cabo" {
+		calibrateCabo(list, time.Now())
+	} else {
+		calibrate(list)
+	}
 	return list, rows.Err()
 }
 func calibrate(list []standing) {
@@ -210,6 +244,10 @@ func calibrate(list []standing) {
 	if len(list) >= 20 {
 		threshold = list[len(list)/20-1].Score
 	}
+	scaleStandings(list, threshold)
+}
+
+func scaleStandings(list []standing, threshold int) {
 	last, rank := -1, 0
 	for i := range list {
 		v := &list[i]

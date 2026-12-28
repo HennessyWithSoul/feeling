@@ -128,7 +128,6 @@ try {
   await p.waitForSelector(".rank-summary");
   await p.click("dialog [data-a=close]");
   await p.click(".practice-table");
-  await p.click("[data-a=ready]");
   await p.click("[data-a=start]");
   await p.waitForSelector(".gd-arena canvas");
   await p.waitForSelector('.gd-arena[data-models^="3,"]:not([data-models*=",0"])');

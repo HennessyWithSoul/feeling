@@ -158,7 +158,9 @@ func (s *app) process(w http.ResponseWriter, r *http.Request) (any, error) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		name := s.demoNames[index]
-		if a.Op == "profile" {
+		if a.Op == "findPlayer" {
+			return s.findPlayer(name, a.Name)
+		} else if a.Op == "profile" {
 			if err := s.editProfile(name, a); err != nil {
 				return nil, err
 			}
@@ -196,6 +198,8 @@ func (s *app) process(w http.ResponseWriter, r *http.Request) (any, error) {
 			delete(s.online, me)
 			me = ""
 			s.cookie(w, "", -1)
+		} else if a.Op == "findPlayer" {
+			return s.findPlayer(me, a.Name)
 		} else if a.Op == "profile" {
 			if err := s.editProfile(me, a); err != nil {
 				return nil, err

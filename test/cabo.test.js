@@ -326,3 +326,19 @@ test("卡波按逆时针行动，超时和下一局首家也按逆时针轮转",
     assert.equal(g.turn, n - 1);
   }
 });
+
+test("卡波多人并列与全场平局按整场累计牌分判定", () => {
+  const g = open(8);
+  g.scores = [27,27,44,62,61,87,99,99];
+  g.hands = [[0],[1],[2],[3],[4],[5],[24],[25]];
+  settle(g);
+  assert.equal(g.done,true);
+  assert.deepEqual(g.result.ranks,[1,1,3,4,4,6,7,7]);
+  assert.deepEqual(g.result.winners,[0,1]);
+  const h = open(3);
+  h.scores = [99,98,97];
+  h.hands = [[4],[8],[12]];
+  settle(h);
+  assert.equal(h.result.draw,true);
+  assert.deepEqual(h.result.winners,[]);
+});

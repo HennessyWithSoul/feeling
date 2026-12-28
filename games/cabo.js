@@ -102,14 +102,15 @@ export function settle(g) {
     return total;
   });
   g.done = g.scores.some((s) => s > 100);
+  const ranks = g.scores.map(score => 1 + g.scores.filter(other => other < score).length);
+  const draw = g.done && ranks.every(rank => rank === 1);
   g.result = {
+    ranks, draw,
     raw,
     delta,
     saved,
     bombs,
-    winners: seats(g, (i) => i).filter(
-      (i) => g.scores[i] === Math.min(...g.scores),
-    ),
+    winners: draw ? [] : seats(g, i => i).filter(i => ranks[i] === 1),
   };
   g.phase = "result";
   g.ready = [];
